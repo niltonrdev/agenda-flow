@@ -27,7 +27,7 @@ export default function PaginaPrivacidade() {
       </p>
       <h1 className="pagina-legal-titulo">Política de privacidade</h1>
       <p className="pagina-legal-meta">
-        Vigente a partir de {DATA_VIGENCIA_LEGAL}.
+        Última atualização: {DATA_VIGENCIA_LEGAL}.
       </p>
 
       <section>
@@ -166,12 +166,77 @@ export default function PaginaPrivacidade() {
       </section>
 
       <section>
-        <h2>10. Segurança</h2>
+        <h2>10. Mecanismos de proteção de dados sensíveis</h2>
         <p>
-          Os tokens não trafegam em texto claro no cookie; a Confirmação é
-          revalidada no servidor; o modo demonstração não grava no Google; há limite de
-          frequência, verificação de origem e cabeçalhos de defesa do
-          navegador. Nenhum controle elimina todo o risco.
+          Esta seção descreve as proteções que o código do {NOME_DO_APP}{" "}
+          aplica hoje aos dados da conta Google e do Google Agenda.
+        </p>
+        <h3>Comunicação cifrada em trânsito (HTTPS/TLS)</h3>
+        <p>
+          As chamadas às APIs do Google no servidor usam apenas URLs HTTPS:
+          autorização em{" "}
+          <code>https://accounts.google.com/o/oauth2/v2/auth</code>, troca de
+          tokens em <code>https://oauth2.googleapis.com/token</code>,
+          revogação em <code>https://oauth2.googleapis.com/revoke</code>,
+          identidade em{" "}
+          <code>https://openidconnect.googleapis.com/v1/userinfo</code> e
+          Calendar em <code>https://www.googleapis.com/calendar/v3</code>. Em
+          produção (<code>NODE_ENV === &quot;production&quot;</code>), os
+          cookies de sessão, de proposta pendente e de state OAuth levam o
+          atributo <code>Secure</code>, de modo que o navegador não os envia
+          em HTTP. A origem canônica de produção é{" "}
+          <code>https://agendainteligente.net.br</code>.
+        </p>
+        <h3>Armazenamento de sessão e tokens OAuth</h3>
+        <p>
+          O access token e o refresh token ficam só no cookie HttpOnly da
+          sessão, cifrado no servidor com AES-256-GCM (
+          <code>aes-256-gcm</code>, IV de 12 bytes, tag de autenticação;
+          formato <code>v1.iv.ciphertext.tag</code> em Base64URL). Tokens só
+          assinados, sem essa cifra, não são aceitos. Os três cookies
+          (sessão, proposta de Confirmação e state OAuth) usam{" "}
+          <code>HttpOnly</code>, <code>SameSite=Lax</code>,{" "}
+          <code>Path=/</code> e, em produção, <code>Secure</code>. Prazos:
+          sessão com Max-Age de 7 dias (604&nbsp;800 segundos), invalidada
+          também após 24 horas sem uso no servidor; proposta pendente da
+          Confirmação com Max-Age de 15 minutos (900 segundos); state OAuth
+          com Max-Age de 10 minutos. Não há armazenamento de tokens em banco.
+        </p>
+        <h3>Ausência de banco de dados persistente para o Google Agenda</h3>
+        <p>
+          O projeto não usa banco de dados. Os eventos são lidos sob demanda
+          na API do Google Calendar e tratados em memória durante a
+          requisição. A descrição do evento serve só para casar buscas
+          localmente e é retirada antes de qualquer resposta, cookie ou log.
+          O histórico da conversa não é guardado no servidor.
+        </p>
+        <h3>Privacidade de logs e ausência de IA de terceiros</h3>
+        <p>
+          O código da aplicação não registra o conteúdo de eventos nem das
+          mensagens da conversa. A interpretação das frases é um motor de
+          regras local (português do Brasil), sem envio a provedores de
+          inteligência artificial de terceiros e sem uso dos dados do Google
+          para treinar modelos. O ditado usa a Web Speech API do navegador; o
+          aplicativo não envia áudio a um modelo próprio. {DECLARACAO_LIMITED_USE}.
+        </p>
+        <h3>Princípio de menor privilégio e revogação</h3>
+        <p>
+          O login pede exatamente os escopos listados na seção 3, com{" "}
+          <code>include_granted_scopes=false</code> (não acumula escopos
+          extras). Ao sair no aplicativo, o servidor chama a revogação no
+          Google (<code>https://oauth2.googleapis.com/revoke</code>) com o
+          refresh token ou, na falta dele, o access token, e apaga os cookies
+          de sessão, proposta e state — mesmo se a revogação no Google
+          falhar. O Dono também pode revogar o acesso em{" "}
+          <a href={URL_REVOGAR_ACESSO_GOOGLE} rel="noopener noreferrer">
+            {URL_REVOGAR_ACESSO_GOOGLE}
+          </a>
+          .
+        </p>
+        <p>
+          Há ainda limite de frequência nas APIs, verificação de origem nas
+          escritas, cabeçalhos de defesa do navegador e revalidação da
+          Confirmação no servidor. Nenhum controle elimina todo o risco.
         </p>
       </section>
 
