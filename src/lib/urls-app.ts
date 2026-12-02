@@ -15,7 +15,7 @@ export function caminhoOAuthResultado(
   return `${CAMINHO_APOS_OAUTH}?google=${resultado}`;
 }
 
-export const DATA_VIGENCIA_LEGAL = "14 de novembro de 2026";
+export const DATA_VIGENCIA_LEGAL = "02/12/2026";
 
 export const URL_REVOGAR_ACESSO_GOOGLE =
   "https://myaccount.google.com/permissions";
