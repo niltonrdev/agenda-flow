@@ -22,7 +22,7 @@ Bundle ID (confirmado): **`com.niltonrdev.agendainteligente`**. Nome na tela: **
 ## Pré-requisitos no Mac
 
 1. Copie ou clone o projeto para `/Users/indigo/Documents/agenda-flow`.
-2. **Xcode** recente (16+) com os Command Line Tools (`xcode-select --install`) e o SDK de iOS.
+2. **Xcode** recente (16+, inclusive 27) com os Command Line Tools (`xcode-select --install`) e o SDK de iOS. O app exige **iOS 15 ou superior** (`IPHONEOS_DEPLOYMENT_TARGET = 15.0`).
 3. Conta **Apple Developer** paga, com um **Team** visível em Xcode → Settings → Accounts.
 4. **CocoaPods** (`sudo gem install cocoapods` ou `brew install cocoapods`). O `npx cap sync ios` roda `pod install`.
 5. **Node.js 20** (o mesmo da Vercel / `.nvmrc`). Confira: `node -v` (precisa ser ≥ 20.9).
@@ -163,6 +163,7 @@ Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
 | Universal Link não abre o app | `APPLE_TEAM_ID` na Vercel; AASA em `https://agendainteligente.net.br/.well-known/apple-app-site-association` (JSON, sem redirect); Associated Domains; aguarde o cache da Apple (às vezes horas). |
 | `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; no nativo o clique passa por `AuthSession.abrirUrl`. Na web o `<a href="calshow:…">` permanece. |
 | CocoaPods / `pod install` falhou | Ruby, `cocoapods`, `cd ios/App && pod install`. |
+| `IPHONEOS_DEPLOYMENT_TARGET` is set to 14.0, but the range of supported deployment target versions is 15.0 to 27.0.x (Xcode 27, todos os targets) | O Podfile e o `project.pbxproj` já pedem 15.0. No Mac: `git pull`, `npx cap sync ios`, no Xcode **Product > Clean Build Folder**, depois compile de novo. |
 | Assinatura / bundle ID | Team no alvo App; Automatic signing. O Xcode registra `com.niltonrdev.agendainteligente`; o App Store Connect só deixa escolher o ID **depois** disso. |
 | Archive cinza | Destino Any iOS Device, não simulador. |
 | App Review 4.2 | As notas do revisor acima; conta demo com Calendar real. |
