@@ -40,3 +40,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Capacitor / Xcode (versionar ios/App/App.xcodeproj)
+ios/App/Pods
+ios/App/App/public
+ios/App/build
+ios/DerivedData
+ios/App/DerivedData
+**/*.xcuserstate
+**/xcuserdata/
+**/*.xccheckout
+**/*.moved-aside
+ios/App/output
