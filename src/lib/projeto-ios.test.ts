@@ -29,6 +29,18 @@ describe("projeto Xcode versionado", () => {
     expect(workspace).toContain("App.xcodeproj");
   });
 
+  it("o deployment target iOS é 15.0 no app e no Podfile (Xcode 27)", () => {
+    const raiz = process.cwd();
+    const pbx = readFileSync(path.join(raiz, "ios/App/App.xcodeproj/project.pbxproj"), "utf8");
+    const podfile = readFileSync(path.join(raiz, "ios/App/Podfile"), "utf8");
+    expect(pbx.match(/IPHONEOS_DEPLOYMENT_TARGET = 15\.0;/g)?.length).toBe(4);
+    expect(pbx).not.toMatch(/IPHONEOS_DEPLOYMENT_TARGET = 14\.0;/);
+    expect(podfile).toContain("platform :ios, '15.0'");
+    expect(podfile).toContain("assertDeploymentTarget(installer)");
+    expect(podfile).toContain("installer.pods_project.targets.each");
+    expect(podfile).toContain("IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'");
+  });
+
   it("o login nativo é ASWebAuthenticationSession, sem SDK Google nem @capacitor/browser", () => {
     const raiz = process.cwd();
     const swift = readFileSync(
