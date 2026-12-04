@@ -63,4 +63,34 @@ describe("projeto Xcode versionado", () => {
     expect(js).toContain("AuthSession.start");
     expect(js).not.toContain("@capacitor/browser");
   });
+
+  it("usa UIScene, registra o AuthSession no bridge e pede arm64", () => {
+    const raiz = process.cwd();
+    const plist = readFileSync(path.join(raiz, "ios/App/App/Info.plist"), "utf8");
+    const pbx = readFileSync(path.join(raiz, "ios/App/App.xcodeproj/project.pbxproj"), "utf8");
+    const story = readFileSync(
+      path.join(raiz, "ios/App/App/Base.lproj/Main.storyboard"),
+      "utf8",
+    );
+    const cena = readFileSync(path.join(raiz, "ios/App/App/SceneDelegate.swift"), "utf8");
+    const main = readFileSync(
+      path.join(raiz, "ios/App/App/MainViewController.swift"),
+      "utf8",
+    );
+    const delegate = readFileSync(path.join(raiz, "ios/App/App/AppDelegate.swift"), "utf8");
+    expect(plist).toContain("UIApplicationSceneManifest");
+    expect(plist).toContain("$(PRODUCT_MODULE_NAME).SceneDelegate");
+    expect(plist).not.toContain("UIMainStoryboardFile");
+    expect(plist).toContain("arm64");
+    expect(plist).not.toContain("armv7");
+    expect(pbx).toContain("SceneDelegate.swift in Sources");
+    expect(pbx).toContain("MainViewController.swift in Sources");
+    expect(story).toContain("customClass=\"MainViewController\"");
+    expect(story).toContain("customModule=\"App\"");
+    expect(story).toContain("customModuleProvider=\"target\"");
+    expect(cena).toContain("ApplicationDelegateProxy.shared.application");
+    expect(cena).toContain("openURLContexts");
+    expect(main).toContain("registerPluginInstance(AuthSessionPlugin())");
+    expect(delegate).toContain("configurationForConnecting");
+  });
 });

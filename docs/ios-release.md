@@ -66,7 +66,7 @@ O Team ID (10 caracteres) aparece em [developer.apple.com/account](https://devel
 O que o binário faz:
 
 1. O Dono toca em **Continuar com Google** (só interceptado quando `Capacitor.isNativePlatform()`).
-2. O plugin pequeno `ios/App/App/AuthSessionPlugin.swift` abre **`ASWebAuthenticationSession`**: uma folha **por cima do app**, com user-agent de Safari (o Google aceita; a WebView seria `disallowed_useragent`).
+2. O plugin pequeno `ios/App/App/AuthSessionPlugin.swift` abre **`ASWebAuthenticationSession`**: uma folha **por cima do app**, com user-agent de Safari (o Google aceita; a WebView seria `disallowed_useragent`). O Capacitor 7 **não** descobre plugin local sozinho: `MainViewController` registra a instância em `capacitorDidLoad()`.
 3. O `redirect_uri` do Google **continua o da web**: `https://agendainteligente.net.br/api/auth/google/callback`. Não cadastre `com.niltonrdev.agendainteligente://` como URI OAuth no cliente web.
 4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e responde 302 para `com.niltonrdev.agendainteligente://oauth?ticket=…`.
 5. O iOS vê o esquema passado em `callbackURLScheme` (`com.niltonrdev.agendainteligente`), **fecha a folha sozinho** e devolve a URL ao plugin. O Dono **não sai para o app Safari**.
@@ -156,7 +156,7 @@ Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
 
 | Sintoma | O que checar |
 | --- | --- |
-| `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme que o plugin `AuthSession` compilou (alvo App → AuthSessionPlugin.swift) e que você tocou no botão **dentro do app**. |
+| `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme `MainViewController` no storyboard (customClass + módulo App) e que `AuthSessionPlugin` está no alvo. Toque no botão **dentro do app**. |
 | A folha não fecha sozinha / abre o Safari | Não use `@capacitor/browser`. O callback do servidor tem de ser **302 para `com.niltonrdev.agendainteligente://oauth?…`** (o mesmo `callbackURLScheme` do plugin). Universal Link HTTPS não fecha a `ASWebAuthenticationSession`. |
 | Login cancela e o app não volta | Esquema `com.niltonrdev.agendainteligente` no Info.plist; o plugin precisa estar no target. |
 | Volta ao app mas continua desconectado | POST `/api/auth/google/troca` precisa ser same-origin (`https://agendainteligente.net.br`). Ticket vale 90 s e é de uso único. |
@@ -164,6 +164,7 @@ Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
 | `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; no nativo o clique passa por `AuthSession.abrirUrl`. Na web o `<a href="calshow:…">` permanece. |
 | CocoaPods / `pod install` falhou | Ruby, `cocoapods`, `cd ios/App && pod install`. |
 | `IPHONEOS_DEPLOYMENT_TARGET` is set to 14.0, but the range of supported deployment target versions is 15.0 to 27.0.x (Xcode 27, todos os targets) | O Podfile e o `project.pbxproj` já pedem 15.0. No Mac: `git pull`, `npx cap sync ios`, no Xcode **Product > Clean Build Folder**, depois compile de novo. |
+| Tela preta / `UIScene life cycle is required` / EXC_BREAKPOINT em `@UIApplicationMain` (Xcode 27, iOS 27) | O SDK 27 **exige** o ciclo de vida por cenas (`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`). Tem de existir `SceneDelegate.swift` no alvo, `UIApplicationSceneManifest` no Info.plist (`UIApplicationSupportsMultipleScenes` = false, `UISceneDelegateClassName` = `$(PRODUCT_MODULE_NAME).SceneDelegate`, `UISceneStoryboardFile` = Main) e **não** `UIMainStoryboardFile`. O `AppDelegate` implementa `configurationForConnecting`. Deep links (`com.niltonrdev.agendainteligente://` e Universal Links) passam pela cena para `ApplicationDelegateProxy` (Capacitor 7 ainda não tem `SceneDelegateProxy`; isso chega no 8.5). Fundo da launch screen, da janela e do `backgroundColor` do Capacitor é `#1c2a24` para não parecer tela preta enquanto o `server.url` carrega. Depois: `git pull`, `npx cap sync ios`, **Product > Clean Build Folder**. |
 | Assinatura / bundle ID | Team no alvo App; Automatic signing. O Xcode registra `com.niltonrdev.agendainteligente`; o App Store Connect só deixa escolher o ID **depois** disso. |
 | Archive cinza | Destino Any iOS Device, não simulador. |
 | App Review 4.2 | As notas do revisor acima; conta demo com Calendar real. |
