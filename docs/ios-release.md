@@ -54,19 +54,22 @@ No Xcode, alvo **App**:
 
 O Team ID (10 caracteres) aparece em [developer.apple.com/account](https://developer.apple.com/account) → Membership. Cole na variável de ambiente da Vercel **`APPLE_TEAM_ID`**. Sem isso, o arquivo `/.well-known/apple-app-site-association` sai com o placeholder `TEAM_ID` e o Universal Link não valida.
 
-## 3. Login do Google no iOS (o que o app já faz)
+## 3. Login do Google no iOS (decisão: janela do sistema, sem SDK)
 
-O Google **bloqueia OAuth em WKWebView** (`disallowed_useragent`). No app nativo:
+**Decisão do Nilton:** manter a janela de login do sistema. **Não** usar o SDK nativo do Google (`GoogleSignIn`). **Não** usar `SFSafariViewController` nem `@capacitor/browser` (isso manda o Dono para uma aba estilo Safari e não fecha sozinho no callback).
 
-1. O Dono toca em **Continuar com Google**.
-2. O plugin `AuthSession` abre **ASWebAuthenticationSession** (navegador do sistema, user-agent de Safari).
-3. O redirect OAuth **continua o mesmo da web**: `https://agendainteligente.net.br/api/auth/google/callback` (não precisa de URI `agendainteligente://` no Google para o código OAuth).
-4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e redireciona para `agendainteligente://oauth?ticket=…`.
-5. A sessão do Safari fecha; o app POST `/api/auth/google/troca` na WebView e grava o cookie httpOnly **lá dentro**. Tokens e client secret **nunca** vão para o JavaScript.
+O que o binário faz:
 
-Na web, o `<a href="/api/auth/google">` segue igual.
+1. O Dono toca em **Continuar com Google** (só interceptado quando `Capacitor.isNativePlatform()`).
+2. O plugin pequeno `ios/App/App/AuthSessionPlugin.swift` abre **`ASWebAuthenticationSession`**: uma folha **por cima do app**, com user-agent de Safari (o Google aceita; a WebView seria `disallowed_useragent`).
+3. O `redirect_uri` do Google **continua o da web**: `https://agendainteligente.net.br/api/auth/google/callback`. Não cadastre `agendainteligente://` como URI OAuth no cliente web.
+4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e responde 302 para `agendainteligente://oauth?ticket=…`.
+5. O iOS vê o esquema passado em `callbackURLScheme` (`agendainteligente`), **fecha a folha sozinho** e devolve a URL ao plugin. O Dono **não sai para o app Safari**.
+6. O JavaScript POST `/api/auth/google/troca` na WebView e grava o cookie httpOnly **lá**. Tokens e client secret **nunca** vão para o cliente.
 
-Há também Universal Link em `https://agendainteligente.net.br/app/oauth-nativo` (arquivo AASA servido pelo Next.js).
+Na web, o `<a href="/api/auth/google">` segue igual (navegação normal).
+
+Universal Link `https://agendainteligente.net.br/app/oauth-nativo` é só reserva (AASA). O caminho feliz do login nativo é o esquema customizado, para a folha fechar sozinha.
 
 ### O que fazer no Google Cloud (manual)
 
@@ -117,14 +120,14 @@ Para trocar:
 10. Screenshots: iPhone 6.7" e 6.5" (obrigatórios). Pode gravar o simulador depois do `npx cap open ios`.
 11. Notas para o revisor (cole isto, ajustando a conta demo):
 
-> Este app é um WebView Capacitor da Agenda Inteligente (https://agendainteligente.net.br). O login “Continuar com Google” abre ASWebAuthenticationSession (Safari), não a WebView, porque o Google bloqueia OAuth em WKWebView. O Dono autoriza só o Google Calendar da própria conta (escopos calendar.events e calendar.calendarlist.readonly). Depois do login, um ticket de uso único estabelece o cookie na WebView. Recursos nativos: notificações locais 15 min antes de um compromisso marcado no app, háptico na Confirmação, compartilhar, calshow: para abrir o Calendário do iOS, tela offline. Não há feed, timeline nem conteúdo gerado por terceiros.
+> Este app é um WebView Capacitor da Agenda Inteligente (https://agendainteligente.net.br). O login “Continuar com Google” abre ASWebAuthenticationSession (folha do sistema por cima do app, sem sair para o Safari e sem SDK do Google), não a WKWebView, porque o Google bloqueia OAuth em WebView. A folha fecha sozinha ao receber agendainteligente://. O Dono autoriza só o Google Calendar da própria conta (escopos calendar.events e calendar.calendarlist.readonly). Depois do login, um ticket de uso único estabelece o cookie na WebView. Recursos nativos: notificações locais 15 min antes de um compromisso marcado no app, háptico na Confirmação, compartilhar, calshow: para abrir o Calendário do iOS, tela offline. Não há feed, timeline nem conteúdo gerado por terceiros.
 
 ## 7. Diretriz 4.2 (funcionalidade mínima)
 
 O binário não é só um atalho de site. No iOS nativo (`Capacitor.isNativePlatform()`):
 
-- Login no navegador do sistema + deep link
-- `calshow:` via `App.openUrl` (o ícone de calendário na Conversa)
+- Login em ASWebAuthenticationSession (folha do sistema) + esquema `agendainteligente://`
+- `calshow:` via `AuthSession.abrirUrl` (o ícone de calendário na Conversa)
 - Notificação local após marcar/alterar um compromisso futuro
 - Háptico em Sim/Não
 - Compartilhar nativo no painel da conta
@@ -146,11 +149,12 @@ Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
 
 | Sintoma | O que checar |
 | --- | --- |
-| `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme que o plugin `AuthSession` compilou (alvo App → AuthSessionPlugin.swift) e que você tocou no botão **dentro do app**, não no Safari. |
-| Login no Safari e o app não volta | Esquema `agendainteligente` no Info.plist; o callback do servidor deve 302 para `agendainteligente://oauth?…`. |
+| `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme que o plugin `AuthSession` compilou (alvo App → AuthSessionPlugin.swift) e que você tocou no botão **dentro do app**. |
+| A folha não fecha sozinha / abre o Safari | Não use `@capacitor/browser`. O callback do servidor tem de ser **302 para `agendainteligente://oauth?…`** (o mesmo `callbackURLScheme` do plugin). Universal Link HTTPS não fecha a `ASWebAuthenticationSession`. |
+| Login cancela e o app não volta | Esquema `agendainteligente` no Info.plist; o plugin precisa estar no target. |
 | Volta ao app mas continua desconectado | POST `/api/auth/google/troca` precisa ser same-origin (`https://agendainteligente.net.br`). Ticket vale 90 s e é de uso único. |
 | Universal Link não abre o app | `APPLE_TEAM_ID` na Vercel; AASA em `https://agendainteligente.net.br/.well-known/apple-app-site-association` (JSON, sem redirect); Associated Domains; aguarde o cache da Apple (às vezes horas). |
-| `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; o clique deve ser interceptado só no nativo e passar por `App.openUrl`. Na web (Safari) o `<a href="calshow:…">` permanece. |
+| `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; no nativo o clique passa por `AuthSession.abrirUrl`. Na web o `<a href="calshow:…">` permanece. |
 | CocoaPods / `pod install` falhou | Ruby, `cocoapods`, `cd ios/App && pod install`. |
 | Assinatura / bundle ID | Team no alvo App; o ID tem de existir no portal; Automatic signing. |
 | Archive cinza | Destino Any iOS Device, não simulador. |

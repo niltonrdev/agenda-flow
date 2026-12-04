@@ -157,7 +157,7 @@ async function iniciarEfeitosNativos(
       });
       await concluirTicket(callbackUrl);
     } catch {
-      /* Dono cancelou a sessão do Safari */
+      /* Dono fechou a janela de login do sistema */
     }
   }
 

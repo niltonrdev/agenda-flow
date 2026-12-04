@@ -1,5 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 
+/** Ponte JS do plugin iOS `AuthSession` (ASWebAuthenticationSession). */
+
 export type AuthSessionPlugin = {
   start: (opcoes: {
     url: string;

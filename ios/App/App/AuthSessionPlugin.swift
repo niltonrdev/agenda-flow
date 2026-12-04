@@ -3,7 +3,10 @@ import Capacitor
 import Foundation
 import UIKit
 
-/// Abre o login do Google fora da WebView (ASWebAuthenticationSession).
+/// Login OAuth do Google na janela do sistema (ASWebAuthenticationSession).
+/// Não usa SDK do Google, SFSafariViewController nem @capacitor/browser:
+/// a folha abre por cima do app e some sozinha quando o servidor redireciona
+/// para o esquema `agendainteligente://` (callbackURLScheme).
 @objc(AuthSessionPlugin)
 public class AuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "AuthSessionPlugin"

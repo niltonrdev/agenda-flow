@@ -26,4 +26,27 @@ describe("projeto Xcode versionado", () => {
     );
     expect(workspace).toContain("App.xcodeproj");
   });
+
+  it("o login nativo é ASWebAuthenticationSession, sem SDK Google nem @capacitor/browser", () => {
+    const raiz = process.cwd();
+    const swift = readFileSync(
+      path.join(raiz, "ios/App/App/AuthSessionPlugin.swift"),
+      "utf8",
+    );
+    const pkg = readFileSync(path.join(raiz, "package.json"), "utf8");
+    const lock = readFileSync(path.join(raiz, "package-lock.json"), "utf8");
+    const js = readFileSync(
+      path.join(raiz, "src/app/nativo/contexto-nativo.tsx"),
+      "utf8",
+    );
+    expect(swift).toContain("ASWebAuthenticationSession");
+    expect(swift).toContain("callbackURLScheme");
+    expect(swift).not.toMatch(/SFSafariViewController\(/);
+    expect(swift).not.toMatch(/import SafariServices/);
+    expect(swift).not.toMatch(/GIDSignIn|GoogleSignIn/);
+    expect(pkg).not.toContain("@capacitor/browser");
+    expect(lock).not.toContain("@capacitor/browser");
+    expect(js).toContain("AuthSession.start");
+    expect(js).not.toContain("@capacitor/browser");
+  });
 });

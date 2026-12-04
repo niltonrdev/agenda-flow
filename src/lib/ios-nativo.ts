@@ -74,6 +74,7 @@ export function destinoAposCallbackOAuth(opcoes: {
   ticket?: string;
 }): string {
   if (opcoes.nativo) {
+    // Esquema customizado: a ASWebAuthenticationSession fecha a folha sozinha.
     return urlEsquemaOAuthNativo(opcoes.resultado, opcoes.ticket);
   }
   return `${opcoes.origem.replace(/\/$/, "")}${caminhoOAuthResultado(opcoes.resultado)}`;
