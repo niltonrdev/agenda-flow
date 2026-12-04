@@ -28,6 +28,10 @@ Abra [http://localhost:3000](http://localhost:3000) (homepage) ou [http://localh
 npm test
 ```
 
+## App iOS (App Store)
+
+Empacotamento Capacitor: o WebView carrega `https://agendainteligente.net.br` (`server.url`). Bundle ID `com.niltonrdev.agendainteligente`. Passo a passo no Mac, Google Cloud, Xcode e App Store Connect: [`docs/ios-release.md`](docs/ios-release.md).
+
 ## Scripts
 
 | Comando         | O que faz                         |

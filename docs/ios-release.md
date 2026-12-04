@@ -1,0 +1,164 @@
+# Publicar a Agenda Inteligente na App Store (iOS)
+
+Guia para o Nilton no Mac de trabalho. Este repositório **não** assina o app nem envia nada à Apple. A web na Vercel continua igual: o binário iOS só embute um WKWebView apontando para a produção.
+
+## Por que `server.url` e não export estático
+
+O Next.js desta app **não** pode ser exportado como pasta estática sem quebrar o produto:
+
+- Login Google (`/api/auth/google` e `/api/auth/google/callback`) troca código por tokens no servidor e grava cookie httpOnly cifrado.
+- A Conversa fala com `/api/conversa` (POST).
+- A sessão **não** cabe num `index.html` local.
+
+Por isso `capacitor.config.ts` usa:
+
+- `server.url` = `https://agendainteligente.net.br` (origem canônica na Vercel)
+- `webDir` = `public` só para o fallback `offline.html` quando não há rede
+
+O comportamento no navegador e na Vercel **não muda**.
+
+Bundle ID: **`com.niltonrdev.agendainteligente`**. Nome na tela: **Agenda Inteligente**. Esquema: **`agendainteligente://`**.
+
+## Pré-requisitos no Mac
+
+1. Copie ou clone o projeto para `/Users/indigo/Documents/agenda-flow`.
+2. **Xcode** recente (16+) com os Command Line Tools (`xcode-select --install`) e o SDK de iOS.
+3. Conta **Apple Developer** paga, com um **Team** visível em Xcode → Settings → Accounts.
+4. **CocoaPods** (`sudo gem install cocoapods` ou `brew install cocoapods`). O `npx cap sync ios` roda `pod install`.
+5. **Node.js 20** (o mesmo da Vercel / `.nvmrc`). Confira: `node -v` (precisa ser ≥ 20.9).
+6. Acesso ao [Google Cloud](https://console.cloud.google.com/) do projeto **`agenda-inteligente-512919`** (já aprovado). Este repositório **não** tem acesso ao Console.
+
+## 1. Instalar e abrir no Xcode
+
+```bash
+cd /Users/indigo/Documents/agenda-flow
+git checkout main   # ou a branch deste PR, depois do merge
+npm install
+npx cap sync ios
+npx cap open ios
+```
+
+Não é necessário `npm run build` para o binário iOS: o WebView carrega o site publicado. O `sync` copia `public/` (incluindo `offline.html`) e atualiza os plugins nativos.
+
+Se o Xcode reclamar de pods: `cd ios/App && pod install && cd ../..`.
+
+## 2. Assinatura, Team e bundle ID
+
+No Xcode, alvo **App**:
+
+1. Signing & Capabilities → marque **Automatically manage signing**.
+2. Team: a conta Developer do Nilton.
+3. Bundle Identifier: `com.niltonrdev.agendainteligente` (já preenchido; não mude sem atualizar também `capacitor.config.ts`, `src/lib/ios-nativo.ts` e o Google/Apple).
+4. Capability **Associated Domains** já está no arquivo `ios/App/App/App.entitlements` (`applinks:agendainteligente.net.br`). Se o Xcode pedir para repetir, use o mesmo valor.
+5. Versão (`MARKETING_VERSION`, ex.: 1.0) e build (`CURRENT_PROJECT_VERSION`, inteiro que sobe a cada envio). Primeiro envio: 1.0 / 1.
+
+O Team ID (10 caracteres) aparece em [developer.apple.com/account](https://developer.apple.com/account) → Membership. Cole na variável de ambiente da Vercel **`APPLE_TEAM_ID`**. Sem isso, o arquivo `/.well-known/apple-app-site-association` sai com o placeholder `TEAM_ID` e o Universal Link não valida.
+
+## 3. Login do Google no iOS (o que o app já faz)
+
+O Google **bloqueia OAuth em WKWebView** (`disallowed_useragent`). No app nativo:
+
+1. O Dono toca em **Continuar com Google**.
+2. O plugin `AuthSession` abre **ASWebAuthenticationSession** (navegador do sistema, user-agent de Safari).
+3. O redirect OAuth **continua o mesmo da web**: `https://agendainteligente.net.br/api/auth/google/callback` (não precisa de URI `agendainteligente://` no Google para o código OAuth).
+4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e redireciona para `agendainteligente://oauth?ticket=…`.
+5. A sessão do Safari fecha; o app POST `/api/auth/google/troca` na WebView e grava o cookie httpOnly **lá dentro**. Tokens e client secret **nunca** vão para o JavaScript.
+
+Na web, o `<a href="/api/auth/google">` segue igual.
+
+Há também Universal Link em `https://agendainteligente.net.br/app/oauth-nativo` (arquivo AASA servido pelo Next.js).
+
+### O que fazer no Google Cloud (manual)
+
+Projeto: **`agenda-inteligente-512919`**. Cliente OAuth **Web** já usado na Vercel.
+
+1. APIs e serviços → Credenciais → o Client ID web.
+2. **Origens JavaScript autorizadas**: já deve ter `https://agendainteligente.net.br`. Não acrescente esquema de app.
+3. **URIs de redirecionamento autorizados**: precisa existir exatamente  
+   `https://agendainteligente.net.br/api/auth/google/callback`  
+   Não cadastre `agendainteligente://…` neste cliente web.
+4. **Não é obrigatório** criar um client ID do tipo iOS. Só crie se a Apple/Google no futuro exigirem um cliente nativo; neste desenho o fluxo usa o cliente web + sessão do sistema.
+5. Tela de consentimento: homepage, privacidade e termos já são os da web (`/`, `/privacidade`, `/termos`).
+
+Nada disto entra no git (sem client secret).
+
+## 4. Ícones e splash
+
+Gerados a partir de `public/icon-512.png` (marca do repo) via `@capacitor/assets`, gravados em `ios/App/App/Assets.xcassets`.
+
+Para trocar:
+
+1. Substitua `assets/icon.png` (1024×1024) e, se quiser, `assets/splash.png` (2732×2732).
+2. No Mac: `npx capacitor-assets generate --ios --iconBackgroundColor '#1c2a24' --splashBackgroundColor '#1c2a24'`
+3. Confira AppIcon no Xcode.
+
+## 5. Archive e envio
+
+1. No Xcode, destino **Any iOS Device (arm64)** (não o simulador).
+2. Product → **Archive**.
+3. Organizer → Distribute App → **App Store Connect** → Upload (assinatura automática).
+4. Espere o processamento em [App Store Connect](https://appstoreconnect.apple.com/).
+
+## 6. Criar o app no App Store Connect
+
+1. Meus apps → (+) → Novo app.
+2. Plataforma iOS. Nome: **Agenda Inteligente**. Idioma principal: Português (Brasil).
+3. Bundle ID: `com.niltonrdev.agendainteligente` (precisa existir em Certificates, Identifiers & Profiles — o Xcode cria ao assinar).
+4. SKU: por exemplo `agenda-inteligente-ios` (interno, não aparece na loja).
+5. Categoria: **Produtividade**.
+6. URL de política de privacidade: `https://agendainteligente.net.br/privacidade`  
+   Termos: `https://agendainteligente.net.br/termos`
+7. **App Privacy** (rótulos): alinhado ao `PrivacyInfo.xcprivacy`:
+   - Endereço de e-mail — vinculado ao Dono, não usado para rastreamento, finalidade funcionalidade do app (mostrar quem está conectado).
+   - Conteúdo do usuário (títulos/datas de compromissos) — processado para consultar/marcar no Google Agenda; o app **não** tem banco próprio.
+   - Sem rastreamento, sem publicidade.
+8. Classificação etária: 4+ (sem conteúdo objetável; agenda pessoal).
+9. Conta de demonstração para a revisão: um Google **de teste** com alguns compromissos visíveis. Coloque e-mail e senha em **Notas para o revisor** (não commitar senha neste repo).
+10. Screenshots: iPhone 6.7" e 6.5" (obrigatórios). Pode gravar o simulador depois do `npx cap open ios`.
+11. Notas para o revisor (cole isto, ajustando a conta demo):
+
+> Este app é um WebView Capacitor da Agenda Inteligente (https://agendainteligente.net.br). O login “Continuar com Google” abre ASWebAuthenticationSession (Safari), não a WebView, porque o Google bloqueia OAuth em WKWebView. O Dono autoriza só o Google Calendar da própria conta (escopos calendar.events e calendar.calendarlist.readonly). Depois do login, um ticket de uso único estabelece o cookie na WebView. Recursos nativos: notificações locais 15 min antes de um compromisso marcado no app, háptico na Confirmação, compartilhar, calshow: para abrir o Calendário do iOS, tela offline. Não há feed, timeline nem conteúdo gerado por terceiros.
+
+## 7. Diretriz 4.2 (funcionalidade mínima)
+
+O binário não é só um atalho de site. No iOS nativo (`Capacitor.isNativePlatform()`):
+
+- Login no navegador do sistema + deep link
+- `calshow:` via `App.openUrl` (o ícone de calendário na Conversa)
+- Notificação local após marcar/alterar um compromisso futuro
+- Háptico em Sim/Não
+- Compartilhar nativo no painel da conta
+- Barra de status / safe areas
+- Tela cheia quando não há rede (`Network` + `offline.html`)
+
+## 8. Diretriz 4.8 — Sign in with Apple
+
+A Apple exige Sign in with Apple quando o app oferece login social de terceiros (Google, Facebook etc.) **como cadastro genérico de conta**.
+
+Aqui o Google **não** é “login genérico”: é a autorização OAuth dos escopos do **Google Calendar da conta do Dono**. Sem essa conta não existe o produto (a fonte da verdade é o Calendar). Isso costuma se enquadrar na **exceção** da 4.8 (acesso a serviços do próprio provedor, equivalente a um cliente do Google Agenda).
+
+Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
+
+1. Responda na Resolution Center explicando o parágrafo acima e os escopos.
+2. Se ainda assim recusarem: será preciso um ticket novo para Sign in with Apple **além** do Google — a Apple não substitui o Calendar. Não implemente SIWA “de mentira”.
+
+## 9. Solução de problemas
+
+| Sintoma | O que checar |
+| --- | --- |
+| `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme que o plugin `AuthSession` compilou (alvo App → AuthSessionPlugin.swift) e que você tocou no botão **dentro do app**, não no Safari. |
+| Login no Safari e o app não volta | Esquema `agendainteligente` no Info.plist; o callback do servidor deve 302 para `agendainteligente://oauth?…`. |
+| Volta ao app mas continua desconectado | POST `/api/auth/google/troca` precisa ser same-origin (`https://agendainteligente.net.br`). Ticket vale 90 s e é de uso único. |
+| Universal Link não abre o app | `APPLE_TEAM_ID` na Vercel; AASA em `https://agendainteligente.net.br/.well-known/apple-app-site-association` (JSON, sem redirect); Associated Domains; aguarde o cache da Apple (às vezes horas). |
+| `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; o clique deve ser interceptado só no nativo e passar por `App.openUrl`. Na web (Safari) o `<a href="calshow:…">` permanece. |
+| CocoaPods / `pod install` falhou | Ruby, `cocoapods`, `cd ios/App && pod install`. |
+| Assinatura / bundle ID | Team no alvo App; o ID tem de existir no portal; Automatic signing. |
+| Archive cinza | Destino Any iOS Device, não simulador. |
+| App Review 4.2 | As notas do revisor acima; conta demo com Calendar real. |
+| Ícone genérico | Rode de novo `npx capacitor-assets generate --ios` com `assets/icon.png` 1024². |
+
+## 10. O que este repo não faz
+
+- Não altera o projeto Vercel.
+- Não contém client secret, `GOOGLE_TOKEN_SECRET` nem Team ID real.
+- Não envia o binário à Apple (não há Mac nesta esteira).

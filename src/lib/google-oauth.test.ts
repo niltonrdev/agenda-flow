@@ -1,6 +1,7 @@
 import {
   assinarValor,
   CAMINHO_CALLBACK_OAUTH,
+  cookiesOAuth,
   decidirRedirectOAuth,
   desserializarSessao,
   emailPublicavel,
@@ -87,6 +88,8 @@ describe("sessão Google persistida", () => {
     }
     expect(url).not.toMatch(/auth%2Fcalendar(?:&|$)/);
     expect(CAMINHO_CALLBACK_OAUTH).toBe("/api/auth/google/callback");
+    expect(cookiesOAuth.nativo).toBe("agenda_google_oauth_nativo");
+    expect(cookiesOAuth.nativo).not.toBe(cookiesOAuth.sessao);
   });
 
   it("só pede prompt=consent quando forçamos o refresh_token", () => {

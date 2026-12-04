@@ -1,0 +1,74 @@
+import AuthenticationServices
+import Capacitor
+import Foundation
+import UIKit
+
+/// Abre o login do Google fora da WebView (ASWebAuthenticationSession).
+@objc(AuthSessionPlugin)
+public class AuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
+    public let identifier = "AuthSessionPlugin"
+    public let jsName = "AuthSession"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "abrirUrl", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var session: ASWebAuthenticationSession?
+
+    @objc func start(_ call: CAPPluginCall) {
+        guard let urlString = call.getString("url"), let url = URL(string: urlString) else {
+            call.reject("URL inválida")
+            return
+        }
+        let scheme = call.getString("callbackScheme") ?? "agendainteligente"
+
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callbackURL, error in
+                if let error = error as? ASWebAuthenticationSessionError,
+                   error.code == .canceledLogin {
+                    call.reject("cancelado")
+                    return
+                }
+                if let error = error {
+                    call.reject(error.localizedDescription)
+                    return
+                }
+                guard let callbackURL = callbackURL else {
+                    call.reject("sem callback")
+                    return
+                }
+                call.resolve(["callbackUrl": callbackURL.absoluteString])
+            }
+            session.presentationContextProvider = self
+            session.prefersEphemeralWebBrowserSession = false
+            self.session = session
+            if !session.start() {
+                call.reject("não foi possível abrir a sessão de autenticação")
+            }
+        }
+    }
+
+    /// Abre `calshow:` (e qualquer URL) fora da WebView.
+    @objc func abrirUrl(_ call: CAPPluginCall) {
+        guard let urlString = call.getString("url"), let url = URL(string: urlString) else {
+            call.reject("URL inválida")
+            return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url, options: [:]) { ok in
+                if ok {
+                    call.resolve()
+                } else {
+                    call.reject("não foi possível abrir a URL")
+                }
+            }
+        }
+    }
+
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let window = self.bridge?.webView?.window {
+            return window
+        }
+        return ASPresentationAnchor()
+    }
+}

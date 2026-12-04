@@ -7,6 +7,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const COOKIE_SESSAO = "agenda_google";
 const COOKIE_STATE = "agenda_google_oauth_state";
 const COOKIE_PROPOSTA = "agenda_proposta";
+const COOKIE_NATIVO = "agenda_google_oauth_nativo";
 
 export { CAMINHO_CALLBACK_OAUTH };
 
@@ -321,6 +322,7 @@ export const cookiesOAuth = {
   sessao: COOKIE_SESSAO,
   state: COOKIE_STATE,
   proposta: COOKIE_PROPOSTA,
+  nativo: COOKIE_NATIVO,
   maxAgeSessao: MAX_AGE_SESSAO_S,
   opcoesSessao: {
     httpOnly: true,
@@ -341,6 +343,13 @@ export const cookiesOAuth = {
     sameSite: "lax" as const,
     path: "/",
     maxAge: MAX_AGE_PROPOSTA_S,
+    secure: process.env.NODE_ENV === "production",
+  },
+  opcoesNativo: {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: MAX_AGE_STATE_S,
     secure: process.env.NODE_ENV === "production",
   },
 };
@@ -373,11 +382,21 @@ export function opcoesCookiePropostaAgora(): typeof cookiesOAuth.opcoesProposta 
   };
 }
 
+export function opcoesCookieNativoAgora(): typeof cookiesOAuth.opcoesNativo & {
+  expires: Date;
+} {
+  return {
+    ...cookiesOAuth.opcoesNativo,
+    expires: new Date(Date.now() + MAX_AGE_STATE_S * 1000),
+  };
+}
+
 export function opcoesCookieApagado(
   base:
     | typeof cookiesOAuth.opcoesSessao
     | typeof cookiesOAuth.opcoesProposta
-    | typeof cookiesOAuth.opcoesState,
+    | typeof cookiesOAuth.opcoesState
+    | typeof cookiesOAuth.opcoesNativo,
 ) {
   return {
     ...base,

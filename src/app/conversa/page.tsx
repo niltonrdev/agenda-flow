@@ -4,6 +4,7 @@ import { CompositorMensagem } from "@/app/compositor-mensagem";
 import { ROTULO_VER_NO_CALENDARIO } from "@/app/conversa-campo";
 import { SeletorDiasPeriodo } from "@/app/seletor-dias";
 import { ehAparelhoIos, urlAbrirCalendario } from "@/lib/link-calendario";
+import { agendarLembreteSeNativo } from "@/app/nativo/agendar-lembrete";
 import {
   deveZerarRolagemLayout,
   propriedadesViewportVisual,
@@ -243,6 +244,15 @@ export default function ConversaPage() {
 
       if (!resposta.ok) {
         throw new Error(dados.erro ?? "Falha ao falar com a agenda.");
+      }
+
+      if (
+        google?.conectado &&
+        confirmacaoPendente &&
+        !dados.confirmacaoPendente &&
+        !dados.falha
+      ) {
+        void agendarLembreteSeNativo(confirmacaoPendente);
       }
 
       setConfirmacaoPendente(dados.confirmacaoPendente ?? null);

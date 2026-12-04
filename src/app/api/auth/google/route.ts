@@ -3,9 +3,12 @@ import {
   cookiesOAuth,
   credencialGoogleConfigurada,
   decidirRedirectOAuth,
+  opcoesCookieApagado,
+  opcoesCookieNativoAgora,
   opcoesCookieStateAgora,
   urlDeAutorizacao,
 } from "@/lib/google-oauth";
+import { destinoAposCallbackOAuth } from "@/lib/ios-nativo";
 import { caminhoOAuthResultado } from "@/lib/urls-app";
 import { RATE_OAUTH_POR_MINUTO } from "@/lib/limites";
 import { chaveCliente, consumirRateLimit } from "@/lib/rate-limit";
@@ -38,11 +41,16 @@ export async function GET(request: Request) {
 
   const pedido = new URL(request.url);
   const origem = pedido.origin;
+  const nativo = pedido.searchParams.get("nativo") === "1";
   const decisao = decidirRedirectOAuth(origem);
   if (!decisao.ok) {
-    return comCachePrivado(
-      NextResponse.redirect(new URL(caminhoOAuthResultado("host"), origem)),
-    );
+    const destino = nativo
+      ? destinoAposCallbackOAuth({ nativo: true, origem, resultado: "host" })
+      : new URL(caminhoOAuthResultado("host"), origem).toString();
+    const resposta = destino.startsWith("http")
+      ? NextResponse.redirect(destino)
+      : new NextResponse(null, { status: 302, headers: { Location: destino } });
+    return comCachePrivado(resposta);
   }
 
   const state = randomBytes(16).toString("hex");
@@ -55,5 +63,14 @@ export async function GET(request: Request) {
 
   const resposta = NextResponse.redirect(url);
   resposta.cookies.set(cookiesOAuth.state, state, opcoesCookieStateAgora());
+  if (nativo) {
+    resposta.cookies.set(cookiesOAuth.nativo, "1", opcoesCookieNativoAgora());
+  } else {
+    resposta.cookies.set(
+      cookiesOAuth.nativo,
+      "",
+      opcoesCookieApagado(cookiesOAuth.opcoesNativo),
+    );
+  }
   return comCachePrivado(resposta);
 }

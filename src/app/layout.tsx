@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
+import { ProvedorNativo } from "@/app/nativo/contexto-nativo";
 import "./globals.css";
 
 const semTexto = DM_Sans({
@@ -55,7 +56,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className={`${semTexto.variable} ${semMarca.variable} antialiased`}>
-        {children}
+        <ProvedorNativo>{children}</ProvedorNativo>
       </body>
     </html>
   );

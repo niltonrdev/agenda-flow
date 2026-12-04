@@ -6,6 +6,7 @@ import {
   CAMINHO_PRIVACIDADE,
   CAMINHO_TERMOS,
 } from "@/lib/urls-app";
+import { useNativo } from "@/app/nativo/contexto-nativo";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -35,6 +36,7 @@ export function CabecalhoConversa({
   const [aberto, setAberto] = useState(false);
   const idPainel = useId();
   const botaoRef = useRef<HTMLButtonElement>(null);
+  const { nativo, compartilhar } = useNativo();
 
   useEffect(() => {
     if (!aberto) return;
@@ -131,6 +133,21 @@ export function CabecalhoConversa({
             <a className="conversa-google-link" href="/api/auth/google">
               Conectar Google
             </a>
+          ) : null}
+          {nativo ? (
+            <button
+              type="button"
+              className="conversa-google-link"
+              onClick={() =>
+                void compartilhar(
+                  email
+                    ? `Agenda Inteligente conectada como ${email}.`
+                    : "Agenda Inteligente — conversa com o Google Agenda.",
+                )
+              }
+            >
+              Compartilhar
+            </button>
           ) : null}
           <Link className="conversa-google-link" href={CAMINHO_INICIO}>
             Início
