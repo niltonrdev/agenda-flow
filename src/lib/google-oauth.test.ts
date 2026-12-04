@@ -24,16 +24,16 @@ const SECRET = "segredo-de-teste-com-32-bytes-ok!";
 describe("sessão Google persistida", () => {
   it("cifra e lê de volta os tokens entre visitas", () => {
     const tokens = {
-      accessToken: "at",
-      refreshToken: "rt",
+      accessToken: "access-token-claro",
+      refreshToken: "refresh-token-claro",
       expiraEmMs: 1_700_000_000_000,
       email: "dono@example.com",
     };
     const agora = 1_700_000_000_000 - 60_000;
     const pacote = serializarSessao(tokens, SECRET, agora);
     expect(pacote.startsWith("v1.")).toBe(true);
-    expect(pacote).not.toContain("at");
-    expect(pacote).not.toContain("rt");
+    expect(pacote).not.toContain("access-token-claro");
+    expect(pacote).not.toContain("refresh-token-claro");
     expect(pacote).not.toContain("dono@example.com");
     expect(desserializarSessao(pacote, SECRET, agora + 1_000)).toEqual({
       ...tokens,

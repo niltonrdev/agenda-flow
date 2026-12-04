@@ -72,6 +72,13 @@ public class AuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthentication
         if let window = self.bridge?.webView?.window {
             return window
         }
+        let cenas = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+        if let janela = cenas.first?.windows.first(where: \.isKeyWindow)
+            ?? cenas.first?.windows.first {
+            return janela
+        }
         return ASPresentationAnchor()
     }
 }
