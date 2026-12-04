@@ -6,7 +6,7 @@ import UIKit
 /// Login OAuth do Google na janela do sistema (ASWebAuthenticationSession).
 /// Não usa SDK do Google, SFSafariViewController nem @capacitor/browser:
 /// a folha abre por cima do app e some sozinha quando o servidor redireciona
-/// para o esquema `agendainteligente://` (callbackURLScheme).
+/// para o esquema `com.niltonrdev.agendainteligente://` (callbackURLScheme).
 @objc(AuthSessionPlugin)
 public class AuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "AuthSessionPlugin"
@@ -23,7 +23,7 @@ public class AuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthentication
             call.reject("URL inválida")
             return
         }
-        let scheme = call.getString("callbackScheme") ?? "agendainteligente"
+        let scheme = call.getString("callbackScheme") ?? "com.niltonrdev.agendainteligente"
 
         DispatchQueue.main.async {
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callbackURL, error in

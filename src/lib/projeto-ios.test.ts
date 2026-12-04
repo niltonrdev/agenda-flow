@@ -14,7 +14,9 @@ describe("projeto Xcode versionado", () => {
     expect(pbx).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID_IOS}`);
     expect(pbx).toContain("PrivacyInfo.xcprivacy in Resources");
     expect(pbx).toContain("AuthSessionPlugin.swift in Sources");
-    expect(plist).toContain(ESQUEMA_URL_IOS);
+    expect(plist).toContain(`<string>${BUNDLE_ID_IOS}</string>`);
+    expect(plist).toContain(`<string>${ESQUEMA_URL_IOS}</string>`);
+    expect(ESQUEMA_URL_IOS).toBe(BUNDLE_ID_IOS);
     expect(plist).toContain("calshow");
     expect(plist).toContain("Agenda Inteligente");
     expect(privacy).toContain("NSPrivacyCollectedDataTypeEmailAddress");

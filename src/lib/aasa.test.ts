@@ -7,8 +7,9 @@ describe("apple-app-site-association", () => {
     expect(teamIdApple({})).toBe("TEAM_ID");
     const doc = documentoAasa({});
     expect(doc.applinks.details[0]?.appID).toBe(
-      `TEAM_ID.${BUNDLE_ID_IOS}`,
+      `TEAM_ID.com.niltonrdev.agendainteligente`,
     );
+    expect(BUNDLE_ID_IOS).toBe("com.niltonrdev.agendainteligente");
     expect(doc.applinks.details[0]?.paths).toContain(CAMINHO_OAUTH_NATIVO);
   });
 

@@ -27,7 +27,7 @@
 			<string>com.niltonrdev.agendainteligente</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>agendainteligente</string>
+				<string>com.niltonrdev.agendainteligente</string>
 			</array>
 		</dict>
 	</array>

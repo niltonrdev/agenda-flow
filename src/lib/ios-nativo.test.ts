@@ -22,7 +22,7 @@ describe("identidade iOS", () => {
   it("usa bundle ID reverso estável e o nome Agenda Inteligente", () => {
     expect(BUNDLE_ID_IOS).toBe("com.niltonrdev.agendainteligente");
     expect(NOME_EXIBIDO_IOS).toBe("Agenda Inteligente");
-    expect(ESQUEMA_URL_IOS).toBe("agendainteligente");
+    expect(ESQUEMA_URL_IOS).toBe(BUNDLE_ID_IOS);
     expect(ORIGEM_PRODUCAO).toBe("https://agendainteligente.net.br");
     expect(appleAppId()).toBe(`${APPLE_TEAM_ID_PLACEHOLDER}.${BUNDLE_ID_IOS}`);
     expect(appleAppId("ABCDE12345")).toBe(
@@ -60,7 +60,7 @@ describe("URLs do login nativo", () => {
       }),
     ).toBe(urlEsquemaOAuthNativo("ok", ticket));
     expect(urlEsquemaOAuthNativo("ok", ticket)).toMatch(
-      /^agendainteligente:\/\/oauth\?/,
+      /^com\.niltonrdev\.agendainteligente:\/\/oauth\?/,
     );
     expect(
       destinoAposCallbackOAuth({
@@ -79,11 +79,11 @@ describe("URLs do login nativo", () => {
     expect(
       ticketDaUrlDeRetorno(urlUniversalOAuthNativo(ORIGEM_PRODUCAO, ticket)),
     ).toBe(ticket);
-    expect(ticketDaUrlDeRetorno("agendainteligente://oauth?google=falha")).toBe(
-      null,
-    );
-    expect(resultadoOAuthDaUrlDeRetorno("agendainteligente://oauth?google=negado")).toBe(
-      "negado",
-    );
+    expect(
+      ticketDaUrlDeRetorno(`${ESQUEMA_URL_IOS}://oauth?google=falha`),
+    ).toBe(null);
+    expect(
+      resultadoOAuthDaUrlDeRetorno(`${ESQUEMA_URL_IOS}://oauth?google=negado`),
+    ).toBe("negado");
   });
 });

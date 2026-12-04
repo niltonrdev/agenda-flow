@@ -27,7 +27,7 @@ function redirectOAuth(
   const destino = nativo
     ? destinoAposCallbackOAuth({ nativo: true, origem, resultado, ticket })
     : new URL(caminhoOAuthResultado(resultado), origem).toString();
-  // Esquema customizado (agendainteligente://) não passa em NextResponse.redirect.
+  // Esquema customizado (com.niltonrdev.agendainteligente://) não passa em NextResponse.redirect.
   const resposta = destino.startsWith("http")
     ? NextResponse.redirect(destino)
     : new NextResponse(null, { status: 302, headers: { Location: destino } });

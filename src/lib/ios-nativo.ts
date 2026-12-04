@@ -4,7 +4,8 @@ import { caminhoOAuthResultado } from "@/lib/urls-app";
 
 export const BUNDLE_ID_IOS = "com.niltonrdev.agendainteligente";
 export const NOME_EXIBIDO_IOS = "Agenda Inteligente";
-export const ESQUEMA_URL_IOS = "agendainteligente";
+/** Mesmo valor do bundle ID — callback da ASWebAuthenticationSession. */
+export const ESQUEMA_URL_IOS = BUNDLE_ID_IOS;
 export const HOST_PRODUCAO = "agendainteligente.net.br";
 export const ORIGEM_PRODUCAO = `https://${HOST_PRODUCAO}`;
 

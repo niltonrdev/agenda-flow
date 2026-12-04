@@ -17,7 +17,7 @@ Por isso `capacitor.config.ts` usa:
 
 O comportamento no navegador e na Vercel **não muda**.
 
-Bundle ID: **`com.niltonrdev.agendainteligente`**. Nome na tela: **Agenda Inteligente**. Esquema: **`agendainteligente://`**.
+Bundle ID (confirmado): **`com.niltonrdev.agendainteligente`**. Nome na tela: **Agenda Inteligente**. Esquema de login: **`com.niltonrdev.agendainteligente://`** (o mesmo identificador).
 
 ## Pré-requisitos no Mac
 
@@ -44,15 +44,20 @@ Se o Xcode reclamar de pods: `cd ios/App && pod install && cd ../..`.
 
 ## 2. Assinatura, Team e bundle ID
 
+Ordem importante: **primeiro o Xcode registra o ID na conta Apple; só depois o app existe no App Store Connect.**
+
 No Xcode, alvo **App**:
 
 1. Signing & Capabilities → marque **Automatically manage signing**.
 2. Team: a conta Developer do Nilton.
-3. Bundle Identifier: `com.niltonrdev.agendainteligente` (já preenchido; não mude sem atualizar também `capacitor.config.ts`, `src/lib/ios-nativo.ts` e o Google/Apple).
-4. Capability **Associated Domains** já está no arquivo `ios/App/App/App.entitlements` (`applinks:agendainteligente.net.br`). Se o Xcode pedir para repetir, use o mesmo valor.
-5. Versão (`MARKETING_VERSION`, ex.: 1.0) e build (`CURRENT_PROJECT_VERSION`, inteiro que sobe a cada envio). Primeiro envio: 1.0 / 1.
+3. Bundle Identifier: **`com.niltonrdev.agendainteligente`** (já preenchido em `capacitor.config.ts`, no `project.pbxproj`, no Info.plist, no AASA e neste guia). Não invente outro.
+4. Com a assinatura automática, no **primeiro Archive/build** o Xcode **cria/registra esse App ID** em Certificates, Identifiers & Profiles da conta. Não é preciso cadastrar o bundle ID à mão no portal antes disso, a menos que o Xcode reclame.
+5. Capability **Associated Domains** já está em `ios/App/App/App.entitlements` (`applinks:agendainteligente.net.br`). Se o Xcode pedir para repetir, use o mesmo valor.
+6. Versão (`MARKETING_VERSION`, ex.: 1.0) e build (`CURRENT_PROJECT_VERSION`, inteiro que sobe a cada envio). Primeiro envio: 1.0 / 1.
 
-O Team ID (10 caracteres) aparece em [developer.apple.com/account](https://developer.apple.com/account) → Membership. Cole na variável de ambiente da Vercel **`APPLE_TEAM_ID`**. Sem isso, o arquivo `/.well-known/apple-app-site-association` sai com o placeholder `TEAM_ID` e o Universal Link não valida.
+**Só depois** que o ID aparecer no portal (ou o Xcode tiver assinado com sucesso), o Nilton cria o registro da ficha em App Store Connect e **escolhe** `com.niltonrdev.agendainteligente` na lista — não digita um ID novo.
+
+O Team ID (10 caracteres) aparece em [developer.apple.com/account](https://developer.apple.com/account) → Membership. Cole na variável de ambiente da Vercel **`APPLE_TEAM_ID`**. Sem isso, o arquivo `/.well-known/apple-app-site-association` sai com o placeholder `TEAM_ID` (`TEAM_ID.com.niltonrdev.agendainteligente`) e o Universal Link não valida.
 
 ## 3. Login do Google no iOS (decisão: janela do sistema, sem SDK)
 
@@ -62,9 +67,9 @@ O que o binário faz:
 
 1. O Dono toca em **Continuar com Google** (só interceptado quando `Capacitor.isNativePlatform()`).
 2. O plugin pequeno `ios/App/App/AuthSessionPlugin.swift` abre **`ASWebAuthenticationSession`**: uma folha **por cima do app**, com user-agent de Safari (o Google aceita; a WebView seria `disallowed_useragent`).
-3. O `redirect_uri` do Google **continua o da web**: `https://agendainteligente.net.br/api/auth/google/callback`. Não cadastre `agendainteligente://` como URI OAuth no cliente web.
-4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e responde 302 para `agendainteligente://oauth?ticket=…`.
-5. O iOS vê o esquema passado em `callbackURLScheme` (`agendainteligente`), **fecha a folha sozinho** e devolve a URL ao plugin. O Dono **não sai para o app Safari**.
+3. O `redirect_uri` do Google **continua o da web**: `https://agendainteligente.net.br/api/auth/google/callback`. Não cadastre `com.niltonrdev.agendainteligente://` como URI OAuth no cliente web.
+4. O servidor emite um **ticket de troca** (blob AES-256-GCM, TTL 90 s, uso único neste isolado) e responde 302 para `com.niltonrdev.agendainteligente://oauth?ticket=…`.
+5. O iOS vê o esquema passado em `callbackURLScheme` (`com.niltonrdev.agendainteligente`), **fecha a folha sozinho** e devolve a URL ao plugin. O Dono **não sai para o app Safari**.
 6. O JavaScript POST `/api/auth/google/troca` na WebView e grava o cookie httpOnly **lá**. Tokens e client secret **nunca** vão para o cliente.
 
 Na web, o `<a href="/api/auth/google">` segue igual (navegação normal).
@@ -79,7 +84,7 @@ Projeto: **`agenda-inteligente-512919`**. Cliente OAuth **Web** já usado na Ver
 2. **Origens JavaScript autorizadas**: já deve ter `https://agendainteligente.net.br`. Não acrescente esquema de app.
 3. **URIs de redirecionamento autorizados**: precisa existir exatamente  
    `https://agendainteligente.net.br/api/auth/google/callback`  
-   Não cadastre `agendainteligente://…` neste cliente web.
+   Não cadastre `com.niltonrdev.agendainteligente://…` neste cliente web.
 4. **Não é obrigatório** criar um client ID do tipo iOS. Só crie se a Apple/Google no futuro exigirem um cliente nativo; neste desenho o fluxo usa o cliente web + sessão do sistema.
 5. Tela de consentimento: homepage, privacidade e termos já são os da web (`/`, `/privacidade`, `/termos`).
 
@@ -104,9 +109,11 @@ Para trocar:
 
 ## 6. Criar o app no App Store Connect
 
+Faça isto **depois** da seção 2 (o ID já registrado pelo Xcode). Se a lista de Bundle ID estiver vazia, volte ao Xcode, assine uma vez e atualize a página.
+
 1. Meus apps → (+) → Novo app.
 2. Plataforma iOS. Nome: **Agenda Inteligente**. Idioma principal: Português (Brasil).
-3. Bundle ID: `com.niltonrdev.agendainteligente` (precisa existir em Certificates, Identifiers & Profiles — o Xcode cria ao assinar).
+3. Bundle ID: escolha **`com.niltonrdev.agendainteligente`** na lista (não crie outro).
 4. SKU: por exemplo `agenda-inteligente-ios` (interno, não aparece na loja).
 5. Categoria: **Produtividade**.
 6. URL de política de privacidade: `https://agendainteligente.net.br/privacidade`  
@@ -120,13 +127,13 @@ Para trocar:
 10. Screenshots: iPhone 6.7" e 6.5" (obrigatórios). Pode gravar o simulador depois do `npx cap open ios`.
 11. Notas para o revisor (cole isto, ajustando a conta demo):
 
-> Este app é um WebView Capacitor da Agenda Inteligente (https://agendainteligente.net.br). O login “Continuar com Google” abre ASWebAuthenticationSession (folha do sistema por cima do app, sem sair para o Safari e sem SDK do Google), não a WKWebView, porque o Google bloqueia OAuth em WebView. A folha fecha sozinha ao receber agendainteligente://. O Dono autoriza só o Google Calendar da própria conta (escopos calendar.events e calendar.calendarlist.readonly). Depois do login, um ticket de uso único estabelece o cookie na WebView. Recursos nativos: notificações locais 15 min antes de um compromisso marcado no app, háptico na Confirmação, compartilhar, calshow: para abrir o Calendário do iOS, tela offline. Não há feed, timeline nem conteúdo gerado por terceiros.
+> Este app é um WebView Capacitor da Agenda Inteligente (https://agendainteligente.net.br), bundle ID com.niltonrdev.agendainteligente. O login “Continuar com Google” abre ASWebAuthenticationSession (folha do sistema por cima do app, sem sair para o Safari e sem SDK do Google), não a WKWebView, porque o Google bloqueia OAuth em WebView. A folha fecha sozinha ao receber com.niltonrdev.agendainteligente://. O Dono autoriza só o Google Calendar da própria conta (escopos calendar.events e calendar.calendarlist.readonly). Depois do login, um ticket de uso único estabelece o cookie na WebView. Recursos nativos: notificações locais 15 min antes de um compromisso marcado no app, háptico na Confirmação, compartilhar, calshow: para abrir o Calendário do iOS, tela offline. Não há feed, timeline nem conteúdo gerado por terceiros.
 
 ## 7. Diretriz 4.2 (funcionalidade mínima)
 
 O binário não é só um atalho de site. No iOS nativo (`Capacitor.isNativePlatform()`):
 
-- Login em ASWebAuthenticationSession (folha do sistema) + esquema `agendainteligente://`
+- Login em ASWebAuthenticationSession (folha do sistema) + esquema `com.niltonrdev.agendainteligente://`
 - `calshow:` via `AuthSession.abrirUrl` (o ícone de calendário na Conversa)
 - Notificação local após marcar/alterar um compromisso futuro
 - Háptico em Sim/Não
@@ -150,13 +157,13 @@ Mesmo assim a revisão pode exigir o botão da Apple. Se exigirem:
 | Sintoma | O que checar |
 | --- | --- |
 | `disallowed_useragent` / 403 no Google | O clique ainda está indo na WebView. Confirme que o plugin `AuthSession` compilou (alvo App → AuthSessionPlugin.swift) e que você tocou no botão **dentro do app**. |
-| A folha não fecha sozinha / abre o Safari | Não use `@capacitor/browser`. O callback do servidor tem de ser **302 para `agendainteligente://oauth?…`** (o mesmo `callbackURLScheme` do plugin). Universal Link HTTPS não fecha a `ASWebAuthenticationSession`. |
-| Login cancela e o app não volta | Esquema `agendainteligente` no Info.plist; o plugin precisa estar no target. |
+| A folha não fecha sozinha / abre o Safari | Não use `@capacitor/browser`. O callback do servidor tem de ser **302 para `com.niltonrdev.agendainteligente://oauth?…`** (o mesmo `callbackURLScheme` do plugin). Universal Link HTTPS não fecha a `ASWebAuthenticationSession`. |
+| Login cancela e o app não volta | Esquema `com.niltonrdev.agendainteligente` no Info.plist; o plugin precisa estar no target. |
 | Volta ao app mas continua desconectado | POST `/api/auth/google/troca` precisa ser same-origin (`https://agendainteligente.net.br`). Ticket vale 90 s e é de uso único. |
 | Universal Link não abre o app | `APPLE_TEAM_ID` na Vercel; AASA em `https://agendainteligente.net.br/.well-known/apple-app-site-association` (JSON, sem redirect); Associated Domains; aguarde o cache da Apple (às vezes horas). |
 | `calshow:` não abre o Calendário | `LSApplicationQueriesSchemes` tem `calshow`; no nativo o clique passa por `AuthSession.abrirUrl`. Na web o `<a href="calshow:…">` permanece. |
 | CocoaPods / `pod install` falhou | Ruby, `cocoapods`, `cd ios/App && pod install`. |
-| Assinatura / bundle ID | Team no alvo App; o ID tem de existir no portal; Automatic signing. |
+| Assinatura / bundle ID | Team no alvo App; Automatic signing. O Xcode registra `com.niltonrdev.agendainteligente`; o App Store Connect só deixa escolher o ID **depois** disso. |
 | Archive cinza | Destino Any iOS Device, não simulador. |
 | App Review 4.2 | As notas do revisor acima; conta demo com Calendar real. |
 | Ícone genérico | Rode de novo `npx capacitor-assets generate --ios` com `assets/icon.png` 1024². |
