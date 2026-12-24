@@ -3,11 +3,10 @@ import type { FaseMicrofone } from "@/lib/gesto-microfone";
 /** Dica do campo: uma linha só, sem exemplo longo (corta no iPhone). */
 export const PLACEHOLDER_MENSAGEM = "Fale ou escreva...";
 
-export const ROTULO_MICROFONE = "Toque para falar, ou segure para gravar";
+export const ROTULO_MICROFONE =
+  "Toque para falar com as mãos livres, ou segure para ditar";
 
 export const ROTULO_SOLTAR_MICROFONE = "Solte para o texto ficar na caixa";
-
-export const ROTULO_TRAVAR_MICROFONE = "Solte para gravar com as mãos livres";
 
 export const ROTULO_CANCELAR_MICROFONE = "Solte para cancelar";
 
@@ -19,7 +18,7 @@ export const DICA_OUVINDO = "Ouvindo";
 export const AVISO_VOZ_RESUMO = "Sobre o ditado";
 
 export const AVISO_VOZ_COMPLETO =
-  "O ditado usa o reconhecimento de voz do navegador; o áudio pode ser processado fora deste aparelho. Toque no microfone para falar com as mãos livres; segure para gravar enquanto o dedo estiver na tela.";
+  "O ditado usa o reconhecimento de voz do navegador; o áudio pode ser processado fora deste aparelho. Toque no microfone para gravar com as mãos livres; segure para ditar na caixa e revisar antes de enviar. Arraste para a esquerda para cancelar.";
 
 /** Quando o navegador não expõe Web Speech API. */
 export const DICA_DITADO_TECLADO =

@@ -39,13 +39,14 @@ describe("tutorial de primeiro acesso", () => {
   it("navega entre os passos com progresso 1 de 5 até 5 de 5", () => {
     expect(PASSOS_TUTORIAL).toHaveLength(5);
     expect(PASSOS_TUTORIAL[0]?.exemplo).toBe("Dentista amanhã às 15h");
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/No celular/i);
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Toque no microfone/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Toque rápido/i);
     expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/mãos livres/i);
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Segure e solte/i);
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/ainda não envia/i);
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Arraste para cima para travar/i);
-    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/esquerda para cancelar/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Enviar/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Cancelar/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/Segurar/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/revisar antes de enviar/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).toMatch(/esquerda/i);
+    expect(PASSOS_TUTORIAL[1]?.texto).not.toMatch(/Arraste para cima para travar/i);
     expect(PASSOS_TUTORIAL[1]?.texto).not.toMatch(/solte para enviar/i);
     expect(PASSOS_TUTORIAL[1]?.texto).not.toMatch(
       /Segure para gravar enquanto/i,
@@ -64,7 +65,7 @@ describe("tutorial de primeiro acesso", () => {
 
   it("descreve só o que o app faz: Sim na Confirmação, alterar/cancelar falando, Google e demonstração só consulta", () => {
     const textos = PASSOS_TUTORIAL.map((p) => `${p.titulo} ${p.texto}`).join(" ");
-    expect(textos).toMatch(/Sim para gravar/i);
+    expect(textos).toMatch(/Confirmar para gravar/i);
     expect(textos).toMatch(/cancela a reunião da Ana/i);
     expect(textos).toMatch(/muda a reunião da Ana/i);
     expect(textos).toMatch(/Continuar com Google/i);

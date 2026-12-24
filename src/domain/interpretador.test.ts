@@ -759,7 +759,7 @@ describe("interpretador — Cancelamento e Alteração curtos", () => {
   it.each(["Cancelar", "Cancela", "Apagar", "Cancelar esse"])(
     "%s é Cancelamento sem termo, para usar o contexto",
     (mensagem) => {
-      expect(interpretarMensagem(mensagem, AGORA)).toEqual({
+      expect(interpretarMensagem(mensagem, AGORA)).toMatchObject({
         tipo: "cancelar",
         termo: "",
       });
@@ -767,7 +767,7 @@ describe("interpretador — Cancelamento e Alteração curtos", () => {
   );
 
   it("Alterar sozinho pede o contexto, sem destino", () => {
-    expect(interpretarMensagem("Alterar", AGORA)).toEqual({
+    expect(interpretarMensagem("Alterar", AGORA)).toMatchObject({
       tipo: "alterar_sem_destino",
       termo: "",
     });
@@ -859,8 +859,8 @@ describe("interpretador — listagem por tipo e busca livre", () => {
       tipo: "consulta_tipo",
       filtro: "reunioes",
       futuro: false,
-      primeiroDia: "2026-11-09",
-      ultimoDia: "2026-11-15",
+      primeiroDia: "2026-11-13",
+      ultimoDia: "2026-11-19",
       rotuloPeriodo: "desta semana",
     });
     expect(interpretarMensagem("viagens de dezembro", agora)).toMatchObject({

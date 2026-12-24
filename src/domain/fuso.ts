@@ -249,6 +249,83 @@ export function recorteEstaSemana(agora: DateTime): RecorteDias {
 }
 
 /**
+ * Próximos N dias corridos, inclusive hoje (N=7 → hoje + 6).
+ * P1: "essa semana" / "mostrar semana" usa N=7, não a semana civil.
+ */
+export function recorteProximosDias(agora: DateTime, dias: number): RecorteDias {
+  const n = Math.max(1, Math.floor(dias));
+  const d = agoraEmBrasilia(agora).startOf("day");
+  return {
+    primeiroDia: d.toISODate()!,
+    ultimoDia: d.plus({ days: n - 1 }).toISODate()!,
+  };
+}
+
+/** Segunda a domingo da próxima semana civil em Brasília. */
+export function recorteProximaSemana(agora: DateTime): RecorteDias {
+  const d = agoraEmBrasilia(agora).startOf("day");
+  const proximaSegunda = d.plus({ days: 8 - d.weekday });
+  return {
+    primeiroDia: proximaSegunda.toISODate()!,
+    ultimoDia: proximaSegunda.plus({ days: 6 }).toISODate()!,
+  };
+}
+
+/** Mês civil corrente em Brasília. */
+export function recorteMesAtual(agora: DateTime): RecorteDias {
+  const d = agoraEmBrasilia(agora);
+  return recorteMes(d.month, agora, d.year);
+}
+
+/** Próximo mês civil em Brasília. */
+export function recorteProximoMes(agora: DateTime): RecorteDias {
+  const d = agoraEmBrasilia(agora).startOf("day").plus({ months: 1 }).startOf("month");
+  return recorteMes(d.month, agora, d.year);
+}
+
+const WEEKDAYS_PT: Record<string, number> = {
+  domingo: 7,
+  segunda: 1,
+  terca: 2,
+  terça: 2,
+  quarta: 3,
+  quinta: 4,
+  sexta: 5,
+  sabado: 6,
+  sábado: 6,
+};
+
+export function weekdayPorNome(nome: string): number | undefined {
+  const n = nome
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/-?feira$/u, "")
+    .trim();
+  return WEEKDAYS_PT[n] ?? WEEKDAYS_PT[nome.trim().toLowerCase()];
+}
+
+/**
+ * Próxima ocorrência do dia da semana (Luxon: 1=segunda … 7=domingo).
+ * Sem `proxima`, se hoje for esse dia, usa hoje; se já passou nesta semana, a próxima.
+ * Com `proxima`, nunca usa hoje: vai para a ocorrência seguinte.
+ */
+export function resolverDiaDaSemana(
+  weekday: number,
+  agora: DateTime,
+  proxima = false,
+): string {
+  const d = agoraEmBrasilia(agora).startOf("day");
+  let delta = weekday - d.weekday;
+  if (proxima) {
+    if (delta <= 0) delta += 7;
+  } else if (delta < 0) {
+    delta += 7;
+  }
+  return d.plus({ days: delta }).toISODate()!;
+}
+
+/**
  * Mês civil: o corrente se ainda não acabou; senão o mesmo mês do ano seguinte.
  * Com `ano`, usa aquele ano mesmo que já tenha passado.
  */

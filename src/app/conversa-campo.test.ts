@@ -22,7 +22,7 @@ describe("textos do compositor", () => {
     expect(AVISO_VOZ_RESUMO).toMatch(/ditado/i);
     expect(AVISO_VOZ_COMPLETO).toMatch(/reconhecimento de voz do navegador/i);
     expect(AVISO_VOZ_COMPLETO).toMatch(/Toque no microfone/i);
-    expect(AVISO_VOZ_COMPLETO).toMatch(/segure para gravar/i);
+    expect(AVISO_VOZ_COMPLETO).toMatch(/segure para ditar/i);
   });
 
   it("campo vazio mostra o microfone; com texto, a seta de enviar", () => {

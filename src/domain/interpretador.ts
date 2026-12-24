@@ -3,12 +3,17 @@ import {
   MESES_PT,
   NOMES_MESES_PT,
   mesPorNome,
-  recorteEstaSemana,
   recorteFeriado,
   recorteFimDeSemana,
   recorteMes,
+  recorteMesAtual,
+  recorteProximaSemana,
+  recorteProximoMes,
+  recorteProximosDias,
   resolverAnoDaData,
+  resolverDiaDaSemana,
   resolverDiaMesConsulta,
+  weekdayPorNome,
 } from "./fuso";
 import { DateTime } from "luxon";
 
@@ -101,6 +106,8 @@ export type IntencaoAlterar = {
   destino: DestinoAlteracao;
   /** Recorte opcional para achar o Compromisso (ex.: "do dia 29/11"). */
   dia?: DiaRecorte;
+  /** Referência deítica ("essa viagem", "isso") — usa o contexto da conversa. */
+  contextual?: boolean;
 };
 
 /** "alterar a viagem" sem dizer o destino — a Conversa pergunta para quando. */
@@ -108,6 +115,7 @@ export type IntencaoAlterarSemDestino = {
   tipo: "alterar_sem_destino";
   termo: string;
   dia?: DiaRecorte;
+  contextual?: boolean;
 };
 
 /** "alterar o nome da viagem para Viagem para Itacaré". */
@@ -128,6 +136,7 @@ export type IntencaoCancelar = {
   tipo: "cancelar";
   termo: string;
   dia?: DiaRecorte;
+  contextual?: boolean;
 };
 
 export type IntencaoDesconhecida = {
@@ -233,9 +242,9 @@ const RE_INTERVALO = new RegExp(
   "u",
 );
 
-/** Intervalo numérico: 29/11 a 01/12 ou 29/11/2026 a 01/12/2026. */
+/** Intervalo numérico: 29/11 a 01/12, do dia 01/03 ao dia 10/03. */
 const RE_INTERVALO_NUM = new RegExp(
-  String.raw`(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(?:a|ao|até)\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b`,
+  String.raw`(?<![\d/])(?:(?:dos?|nos?)\s+)?(?:dias?\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(?:a|ao|até)\s+(?:(?:o\s+)?(?:dias?\s+)?)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b`,
   "u",
 );
 
@@ -245,10 +254,31 @@ const RE_FERIADO = new RegExp(
 );
 
 const RE_FIM_DE_SEMANA =
-  /\b(?:(?:esse|este|neste)\s+)?(?:fim|final)\s+de\s+semana\b/u;
+  /\b(?:(?:esse|este|neste|nessa|nesta)\s+)?(?:fim|final)\s+de\s+semana\b|\bfds\b/u;
 
 const RE_ESTA_SEMANA =
-  /\b(?:d?esta|dessa|essa|nesta)\s+semana\b/u;
+  /\b(?:d?esta|dessa|essa|nesta|neste)\s+semana\b/u;
+
+const RE_PROXIMA_SEMANA =
+  /\b(?:pr[oó]xima\s+semana|semana\s+que\s+vem)\b/u;
+
+const RE_ESTE_MES =
+  /\b(?:d?este|desse|esse|neste|nesta|nesse)\s+m[eê]s\b|\bcompromissos?\s+do\s+m[eê]s(?!\s+de)\b|\bm[eê]s\s+atual\b/u;
+
+const RE_PROXIMO_MES = /\bpr[oó]xim[oa]\s+m[eê]s\b/u;
+
+const RE_PROXIMOS_DIAS = /\bpr[oó]ximos?\s+(\d{1,2})\s+dias?\b/u;
+
+const RE_SEMANA_SOLTA =
+  /^(?:(?:mostrar|listar|ver|quais|o que\s+(?:eu\s+)?tenho(?:\s+n[oa])?|minha\s+agenda|agenda)\s+)?(?:(?:os\s+|meus\s+)?compromissos?\s+(?:d[aeo]\s+)?)?(?:a\s+)?semana\s*[.!?]?$/iu;
+
+const GRUPO_WEEKDAY =
+  "domingo|segunda(?:-feira)?|ter[cç]a(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|s[aá]bado";
+
+const RE_WEEKDAY = new RegExp(
+  String.raw`(?:^|\b)(?:(?:na|no|de|da|em)\s+)?((?:pr[oó]xim[oa]\s+)|(?:n?ess[ea]\s+|n?est[ea]\s+|aquele\s+|aquela\s+))?(${GRUPO_WEEKDAY})\b`,
+  "u",
+);
 
 const RE_MES_SOLTO = new RegExp(
   String.raw`\b((?:em|de|no)\s+(${GRUPO_MES}))\b`,
@@ -291,13 +321,17 @@ const RE_RECUSAR = /^(?:n[aã]o)\s*[.!]?\s*$/u;
 const RE_ALTERAR =
   /^(?:mudar|muda|alterar|altere|remarcar|remarca|renomear|renomeie)(?:\s+(?:o|a|os|as))?(?:\s+|$)/iu;
 
-const RE_PREFIXO_PEDIDO = /^(?:quero(?:\s+que)?|preciso|por favor)\s+/iu;
+const RE_PREFIXO_PEDIDO =
+  /^(?:(?:ol[aá]|oi|ei|opa|bom dia|boa tarde|boa noite|por favor|pfv|gostaria de|quero(?:\s+que)?|preciso|pode|consegue)[,!]?\s+)+/iu;
 
 const RE_CANCELAR =
   /^(?:cancelar|cancela|cancele|desmarcar|desmarca|tirar|tira|apagar|apaga|apague|excluir|exclui|delete)(?:\s+(?:o|a|os|as))?(?:\s+|$)/iu;
 
 const RE_DEITICO =
-  /^(?:ess[ea]s?|est[ea]s?|isso|aquel[ea]s?)(?:\s+compromissos?)?$/u;
+  /^(?:ess[ea]s?|est[ea]s?|isso|ele|ela|aquel[ea]s?)(?:\s+(?:compromissos?|eventos?))?$/u;
+
+const RE_DEITICO_INICIO =
+  /^(?:ess[ea]s?|est[ea]s?|aquel[ea]s?|isso|ele|ela)\b/u;
 
 const RE_PREFIXO_ESCOLHA =
   /^(?:a|o|essa|esse|este|esta|quero(?:\s+(?:a|o))?)(?:\s+(?:de|do|da|com))?\s+/iu;
@@ -464,17 +498,15 @@ function interpretarConsultaDia(
 ): IntencaoConsultaDia | IntencaoDesconhecida | null {
   if (RE_TEM_HORA.test(texto)) return null;
 
+  const dia = diaExplicitoNaMensagem(texto, agora);
+  if (dia) return { tipo: "consulta_dia", dia };
+
   const matchNum = RE_DATA_NUM.exec(texto);
   if (matchNum) {
-    const dia = isoDeMatchNumerico(matchNum, agora);
-    if (dia) return { tipo: "consulta_dia", dia };
     return { tipo: "desconhecida" };
   }
-
   const matchData = RE_DATA.exec(texto);
   if (matchData) {
-    const dia = isoDeMatchExtenso(matchData, agora);
-    if (dia) return { tipo: "consulta_dia", dia };
     return { tipo: "desconhecida" };
   }
 
@@ -714,6 +746,16 @@ export function fimNaoPosteriorAoInicio(
   );
 }
 
+function isoDeWeekday(texto: string, agora: DateTime): string | null {
+  const match = RE_WEEKDAY.exec(texto);
+  if (!match) return null;
+  const weekday = weekdayPorNome(match[2]);
+  if (!weekday) return null;
+  const prefixo = (match[1] ?? "").toLowerCase();
+  const proxima = /pr[oó]xim/u.test(prefixo);
+  return resolverDiaDaSemana(weekday, agora, proxima);
+}
+
 /** Dia dito na Mensagem; null se não houver data explícita. */
 export function diaExplicitoNaMensagem(
   texto: string,
@@ -741,6 +783,12 @@ export function diaExplicitoNaMensagem(
   const matchNum = RE_DATA_NUM.exec(normalizado);
   if (matchNum) {
     return isoDeMatchNumerico(matchNum, agora);
+  }
+  const weekday = isoDeWeekday(normalizado, agora);
+  if (weekday) return weekday;
+  const matchDia = /(?:^|\b)(?:o\s+)?dia\s+(\d{1,2})\b/u.exec(normalizado);
+  if (matchDia) {
+    return resolverDiaDoMes(Number(matchDia[1]), agora);
   }
   return null;
 }
@@ -861,12 +909,28 @@ export function periodoAPartirDaDuracao(
 /** Prep./conector só quando vem imediatamente antes da data. */
 const PREP_ANTES_DATA = String.raw`(?:(?:para|pra|em)\s+(?:o\s+)?)?(?:no\s+)?(?:dia\s+)?`;
 
+const RE_CORTESIA_INICIO = new RegExp(
+  `^(?:(?:ol[aá]|oi|ei|opa|bom dia|boa tarde|boa noite|por favor|pfv|gostaria de|quero(?:\\s+que)?|preciso|pode|consegue)[,!?\\.]*)\\s+`,
+  "iu",
+);
+
+const RE_VERBO_ACAO = new RegExp(
+  `${PALAVRA}(?:marcar|marca|marque|agendar|agende|anotar|anote|criar|crie|colocar|coloca|coloque|botar|bota|inserir|insira|lembrar(?:\\s+de)?)${FIM_PALAVRA}`,
+  "giu",
+);
+
+const RE_LOCUCAO_DATA_BORDA =
+  /^(?:dos dias|nos dias|do dia|no dia|para os dias|para o dia|para os|pra os dias|pra o dia|ao dia)\s+|\s+(?:dos dias|nos dias|do dia|no dia|para os dias|para o dia|para os|pra os dias|pra o dia|ao dia)$/giu;
+
+const RE_PREP_BORDA =
+  /^(?:de|em|para|pra|no|na|ao|às|as|a)\s+|\s+(?:de|em|para|pra|no|na|ao|às|as|a)$/giu;
+
 function tituloDaMensagem(mensagemOriginal: string): string {
   let titulo = mensagemOriginal.normalize("NFC").trim();
-  titulo = titulo.replace(
-    new RegExp(`${PALAVRA}(?:marcar|marca|marque|agendar|agende)${FIM_PALAVRA}`, "giu"),
-    " ",
-  );
+  while (RE_CORTESIA_INICIO.test(titulo)) {
+    titulo = titulo.replace(RE_CORTESIA_INICIO, "");
+  }
+  titulo = titulo.replace(RE_VERBO_ACAO, " ");
   titulo = titulo.replace(/^\s*(?:uma|um|a|o)\s+/iu, "");
   titulo = titulo.replace(
     new RegExp(`${PALAVRA}ent[aã]o${FIM_PALAVRA}`, "giu"),
@@ -960,7 +1024,14 @@ function tituloDaMensagem(mensagemOriginal: string): string {
     ),
     " ",
   );
+  titulo = titulo.replace(
+    /(?:^|\b)(?:(?:no|do|em|para o|pra o)\s+)?(?:o\s+)?dia\s+\d{1,2}\b/giu,
+    " ",
+  );
+  titulo = titulo.replace(new RegExp(RE_WEEKDAY.source, "giu"), " ");
   titulo = titulo.replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
+  titulo = titulo.replace(RE_LOCUCAO_DATA_BORDA, " ").replace(/\s+/g, " ").trim();
+  titulo = titulo.replace(RE_PREP_BORDA, " ").replace(/\s+/g, " ").trim();
   if (!titulo) return "Compromisso";
   return titulo.charAt(0).toLocaleUpperCase("pt-BR") + titulo.slice(1);
 }
@@ -1015,29 +1086,7 @@ function partesDoDia(
 }
 
 function diaIsoDeTexto(texto: string, agora: DateTime): string | null {
-  const base = agora.setZone(FUSO_DONO);
-  if (new RegExp(`${PALAVRA}depois de amanh[aã]${FIM_PALAVRA}`, "u").test(texto)) {
-    return base.plus({ days: 2 }).toISODate();
-  }
-  if (new RegExp(`${PALAVRA}amanh[aã]${FIM_PALAVRA}`, "u").test(texto)) {
-    return base.plus({ days: 1 }).toISODate();
-  }
-  if (new RegExp(`${PALAVRA}hoje${FIM_PALAVRA}`, "u").test(texto)) {
-    return base.toISODate();
-  }
-  const matchData = RE_DATA.exec(texto);
-  if (matchData) {
-    return isoDeMatchExtenso(matchData, agora);
-  }
-  const matchNum = RE_DATA_NUM.exec(texto);
-  if (matchNum) {
-    return isoDeMatchNumerico(matchNum, agora);
-  }
-  const matchDia = /(?:^|\b)(?:o\s+)?dia\s+(\d{1,2})\b/u.exec(texto);
-  if (matchDia) {
-    return resolverDiaDoMes(Number(matchDia[1]), agora);
-  }
-  return null;
+  return diaExplicitoNaMensagem(texto, agora);
 }
 
 export function interpretarDestinoAlteracao(
@@ -1068,7 +1117,13 @@ export function interpretarDestinoAlteracao(
   }
 
   const diaIso = diaIsoDeTexto(texto, agora);
-  const partes = partesDoDia(texto);
+  let partes = partesDoDia(texto);
+  if (!partes && diaIso) {
+    const dt = DateTime.fromISO(diaIso, { zone: FUSO_DONO });
+    if (dt.isValid) {
+      partes = { dia: dt.day, mes: dt.month, ano: dt.year };
+    }
+  }
   const intervalo = intervaloHoras;
   const hora = intervalo?.inicio ?? extrairHoraInicio(texto);
   const horaFim = intervalo?.fim;
@@ -1170,16 +1225,35 @@ function extrairDiaRecorteDoTexto(texto: string): {
   return { semDia: texto };
 }
 
-function termoDeAlteracao(trecho: string): string {
-  const termo = trecho
+function analisarReferencia(trecho: string): {
+  termo: string;
+  contextual: boolean;
+} {
+  let termo = trecho
     .replace(/^(?:o|a|os|as)\s+/iu, "")
     .replace(/^(?:data|hora|hor[aá]rio|t[ií]tulo|nome)\s+(?:d[aoe]\s+)?/iu, "")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase()
     .normalize("NFC");
-  if (!termo || RE_DEITICO.test(termo)) return "";
-  return termo;
+  const deitico = !termo ? false : RE_DEITICO_INICIO.test(termo) || RE_DEITICO.test(termo);
+  if (RE_DEITICO.test(termo)) {
+    return { termo: "", contextual: true };
+  }
+  if (deitico) {
+    termo = termo
+      .replace(RE_DEITICO_INICIO, "")
+      .replace(/^(?:compromissos?|eventos?)\s*/u, "")
+      .trim();
+  }
+  if (/^(?:compromissos?|eventos?)$/u.test(termo)) {
+    return { termo: "", contextual: true };
+  }
+  return { termo, contextual: deitico };
+}
+
+function termoDeAlteracao(trecho: string): string {
+  return analisarReferencia(trecho).termo;
 }
 
 function ehPedidoDeRenomear(mensagem: string, semVerbo: string): boolean {
@@ -1196,23 +1270,19 @@ function termoDeNome(trecho: string): string {
   );
 }
 
-function termoDeCancelamento(trecho: string): string {
-  const termo = trecho
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^(?:o|a|os|as|da|do|de|na|no|em)\s+/iu, "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFC");
-  if (!termo || RE_DEITICO.test(termo)) return "";
-  return termo;
-}
-
 function montarCancelar(mensagem: string): Intencao {
   const semVerbo = mensagem.trim().replace(RE_CANCELAR, "");
   const { dia, semDia } = extrairDiaRecorteDoTexto(semVerbo);
-  const termo = termoDeCancelamento(semDia);
-  return dia ? { tipo: "cancelar", termo, dia } : { tipo: "cancelar", termo };
+  const ref = analisarReferencia(
+    semDia
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(?:o|a|os|as|da|do|de|na|no|em)\s+/iu, ""),
+  );
+  const base: IntencaoCancelar = ref.contextual
+    ? { tipo: "cancelar", termo: ref.termo, contextual: true }
+    : { tipo: "cancelar", termo: ref.termo };
+  return dia ? { ...base, dia } : base;
 }
 
 const ORDINAIS_ESCOLHA: { re: RegExp; valor: number | "ultima" }[] = [
@@ -1340,10 +1410,13 @@ function montarAlterar(mensagem: string, agora: DateTime): Intencao {
         ? { tipo: "alterar_titulo", termo, dia }
         : { tipo: "alterar_titulo", termo };
     }
-    const termo = termoDeAlteracao(semDia);
-    return dia
-      ? { tipo: "alterar_sem_destino", termo, dia }
-      : { tipo: "alterar_sem_destino", termo };
+    const ref = analisarReferencia(semDia);
+    const base: IntencaoAlterarSemDestino = {
+      tipo: "alterar_sem_destino",
+      termo: ref.termo,
+      ...(ref.contextual ? { contextual: true } : {}),
+    };
+    return dia ? { ...base, dia } : base;
   }
 
   const { dia, semDia } = extrairDiaRecorteDoTexto(termoBruto);
@@ -1357,7 +1430,7 @@ function montarAlterar(mensagem: string, agora: DateTime): Intencao {
       : { tipo: "alterar_titulo", termo };
     return dia ? { ...base, dia } : base;
   }
-  const termo = termoDeAlteracao(semDia);
+  const ref = analisarReferencia(semDia);
   const intervaloDestino = extrairIntervaloDeHoras(destinoBruto);
   if (
     intervaloDestino &&
@@ -1366,10 +1439,16 @@ function montarAlterar(mensagem: string, agora: DateTime): Intencao {
     return { tipo: "horario_invalido" };
   }
   const destino = interpretarDestinoAlteracao(destinoBruto, agora);
-  if (!termo || !destino) return { tipo: "desconhecida" };
-  return dia
-    ? { tipo: "alterar", termo, destino, dia }
-    : { tipo: "alterar", termo, destino };
+  if (!destino) return { tipo: "desconhecida" };
+  const contextual = ref.contextual || !ref.termo;
+  if (!ref.termo && !contextual) return { tipo: "desconhecida" };
+  const base: IntencaoAlterar = {
+    tipo: "alterar",
+    termo: ref.termo,
+    destino,
+    ...(contextual ? { contextual: true } : {}),
+  };
+  return dia ? { ...base, dia } : base;
 }
 
 type HorariosNoDia =
@@ -1490,8 +1569,20 @@ export function extrairPeriodoFalado(
     const recorte = recorteFimDeSemana(agora);
     return { ...recorte, rotulo: "neste fim de semana" };
   }
-  if (RE_ESTA_SEMANA.test(texto)) {
-    const recorte = recorteEstaSemana(agora);
+  if (RE_PROXIMA_SEMANA.test(texto)) {
+    const recorte = recorteProximaSemana(agora);
+    return { ...recorte, rotulo: "da próxima semana" };
+  }
+  const proximos = RE_PROXIMOS_DIAS.exec(texto);
+  if (proximos) {
+    const n = Number(proximos[1]);
+    if (n >= 1) {
+      const recorte = recorteProximosDias(agora, n);
+      return { ...recorte, rotulo: `nos próximos ${n} dias` };
+    }
+  }
+  if (RE_ESTA_SEMANA.test(texto) || RE_SEMANA_SOLTA.test(texto)) {
+    const recorte = recorteProximosDias(agora, 7);
     return { ...recorte, rotulo: "desta semana" };
   }
   const dia = diaExplicitoNaMensagem(texto, agora);
@@ -1523,6 +1614,8 @@ function removerPeriodoDoTermo(resto: string): string {
     .replace(new RegExp(RE_INTERVALO_NUM.source, "giu"), " ")
     .replace(new RegExp(RE_INTERVALO.source, "giu"), " ")
     .replace(new RegExp(RE_FIM_DE_SEMANA.source, "giu"), " ")
+    .replace(new RegExp(RE_PROXIMA_SEMANA.source, "giu"), " ")
+    .replace(new RegExp(RE_PROXIMOS_DIAS.source, "giu"), " ")
     .replace(new RegExp(RE_ESTA_SEMANA.source, "giu"), " ")
     .replace(new RegExp(RE_DATA.source, "giu"), " ")
     .replace(new RegExp(RE_DATA_NUM.source, "giu"), " ")
@@ -1669,6 +1762,49 @@ function interpretarConsultaTipo(
   return null;
 }
 
+function interpretarConsultaPeriodo(
+  texto: string,
+  agora: DateTime,
+): IntencaoConsultaIntervalo | IntencaoConsultaTodos | null {
+  if (RE_PROXIMA_SEMANA.test(texto)) {
+    return { tipo: "consulta_intervalo", ...recorteProximaSemana(agora) };
+  }
+  const proximos = RE_PROXIMOS_DIAS.exec(texto);
+  if (proximos) {
+    const n = Number(proximos[1]);
+    if (n >= 1) {
+      return { tipo: "consulta_intervalo", ...recorteProximosDias(agora, n) };
+    }
+  }
+  if (RE_PROXIMO_MES.test(texto)) {
+    const recorte = recorteProximoMes(agora);
+    return {
+      tipo: "consulta_todos",
+      futuro: false,
+      primeiroDia: recorte.primeiroDia,
+      ultimoDia: recorte.ultimoDia,
+      rotuloPeriodo: "do próximo mês",
+    };
+  }
+  if (RE_ESTE_MES.test(texto)) {
+    const recorte = recorteMesAtual(agora);
+    return {
+      tipo: "consulta_todos",
+      futuro: false,
+      primeiroDia: recorte.primeiroDia,
+      ultimoDia: recorte.ultimoDia,
+      rotuloPeriodo: "deste mês",
+    };
+  }
+  if (RE_FIM_DE_SEMANA.test(texto) && !RE_DATA.test(texto)) {
+    return { tipo: "consulta_intervalo", ...recorteFimDeSemana(agora) };
+  }
+  if (RE_ESTA_SEMANA.test(texto) || RE_SEMANA_SOLTA.test(texto)) {
+    return { tipo: "consulta_intervalo", ...recorteProximosDias(agora, 7) };
+  }
+  return null;
+}
+
 function interpretarConsultaComVerbo(
   texto: string,
   agora: DateTime,
@@ -1701,6 +1837,8 @@ export function interpretarListagem(
   }
   const tipo = interpretarConsultaTipo(texto, agora);
   if (tipo && tipo.tipo === "consulta_tipo") return tipo;
+  const periodo = interpretarConsultaPeriodo(texto, agora);
+  if (periodo) return periodo;
   const todos = interpretarConsultaTodos(texto, agora);
   if (todos) return todos;
   const busca = interpretarBuscaLivre(texto, agora);
@@ -1746,13 +1884,19 @@ export function interpretarMensagem(
 
   const pedidoDeMarcacao = ehPedidoDeMarcacao(texto);
   const recorteIntervalo = extrairIntervalo(texto, agora);
-  if (pedidoDeMarcacao && recorteIntervalo?.tipo === "consulta_intervalo") {
-    return {
-      tipo: "marcar_periodo",
-      titulo: tituloDaViagem(original),
-      primeiroDia: recorteIntervalo.primeiroDia,
-      ultimoDia: recorteIntervalo.ultimoDia,
-    };
+  if (recorteIntervalo?.tipo === "consulta_intervalo") {
+    const tituloViagem = mensagemFalaDeViagem(texto)
+      ? tituloDaViagem(original)
+      : tituloDaMensagem(original);
+    const tituloSoViagem = /^viage(?:m|ns)$/iu.test(tituloViagem);
+    if (pedidoDeMarcacao || (mensagemFalaDeViagem(texto) && !tituloSoViagem)) {
+      return {
+        tipo: "marcar_periodo",
+        titulo: tituloViagem,
+        primeiroDia: recorteIntervalo.primeiroDia,
+        ultimoDia: recorteIntervalo.ultimoDia,
+      };
+    }
   }
 
   const listagem = interpretarListagem(texto, agora);
@@ -1784,6 +1928,9 @@ export function interpretarMensagem(
     const recorte = recorteFimDeSemana(agora);
     return { tipo: "consulta_intervalo", ...recorte };
   }
+
+  const periodo = interpretarConsultaPeriodo(texto, agora);
+  if (periodo) return periodo;
 
   if (pedidoDeMarcacao && mensagemFalaDeViagem(texto)) {
     const dia = diaExplicitoNaMensagem(texto, agora) ?? undefined;

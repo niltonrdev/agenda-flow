@@ -166,7 +166,7 @@ describe("microfone no compositor", () => {
     );
   });
 
-  it("arrastar para cima trava e continua depois de soltar, com Enviar e Cancelar", () => {
+  it("arrastar para cima não trava: soltar após segurar finaliza o ditado", () => {
     renderizar();
     const botao = botaoMicrofone(container)!;
 
@@ -181,11 +181,10 @@ describe("microfone no compositor", () => {
       dispararPonteiro(botao, "pointerup", { x: 200, y: 330 });
     });
 
-    expect(container.textContent).toContain(ROTULO_CANCELAR_GRAVACAO);
-    expect(container.textContent).toContain(DICA_OUVINDO);
-    expect(
-      container.querySelector(`button[aria-label="${ROTULO_ENVIAR}"]`),
-    ).not.toBeNull();
+    expect(container.textContent).not.toContain(ROTULO_CANCELAR_GRAVACAO);
+    expect(botaoMicrofone(container)?.getAttribute("aria-pressed")).toBe(
+      "false",
+    );
   });
 
   it("arrastar para a esquerda cancela e devolve o texto anterior", () => {
