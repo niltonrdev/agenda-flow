@@ -19,7 +19,7 @@ export type PassoTutorial = {
 /**
  * Passos alinhados ao que a Conversa faz hoje.
  * Campo vazio: só o microfone. Com texto: a seta de enviar.
- * Ditado: toque = mãos livres; segurar = soltar finaliza; trava e cancela.
+ * Ditado: toque = mãos livres; segurar = ditar na caixa; esquerda cancela.
  * Demonstração: só consulta, não grava.
  */
 export const PASSOS_TUTORIAL: PassoTutorial[] = [
@@ -35,14 +35,14 @@ export const PASSOS_TUTORIAL: PassoTutorial[] = [
     id: "ditado",
     titulo: "Falar no microfone",
     texto:
-      "No celular, toque no microfone para gravar com as mãos livres: Enviar e Cancelar aparecem e a fala continua. Segure e solte para o texto ficar na caixa — ainda não envia. Arraste para cima para travar. Arraste para a esquerda para cancelar.",
+      "Toque rápido: começa a gravar com as mãos livres. Quando terminar, toque em Enviar ou Cancelar. Segurar: dita o texto na caixa para você revisar antes de enviar. Arraste para a esquerda se quiser cancelar.",
     alvo: "microfone",
   },
   {
     id: "confirmar",
     titulo: "Conferir antes de salvar",
     texto:
-      "A Agenda mostra o que entendeu e pergunta. Toque em Sim para gravar. Toque em Não se estiver errado — ela pergunta o que mudar. Sem o Sim, nada entra na agenda.",
+      "A Agenda mostra o que entendeu e pergunta. Toque em Confirmar para gravar. Toque em Cancelar se estiver errado — ela pergunta o que mudar. Sem a confirmação, nada entra na agenda.",
     alvo: "fio",
   },
   {

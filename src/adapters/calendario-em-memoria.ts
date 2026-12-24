@@ -1,7 +1,7 @@
 import type { Calendario, IntervaloCalendario } from "@/domain/calendario";
 import type { Compromisso, NovoCompromisso } from "@/domain/compromisso";
 import { FalhaDoCalendario } from "@/domain/falha-calendario";
-import { FUSO_DONO, resolverAnoDaData } from "@/domain/fuso";
+import { FUSO_DONO, recorteMes, resolverAnoDaData } from "@/domain/fuso";
 import { DateTime } from "luxon";
 
 export const RESPOSTA_DEMONSTRACAO_SOMENTE_LEITURA =
@@ -131,7 +131,9 @@ export function compromissosDeDemonstracao(agora: DateTime): Compromisso[] {
   const anoCirurgia = DateTime.fromISO(diaCirurgia, { zone: FUSO_DONO }).year;
   const diaAna = resolverAnoDaData(15, 11, agora);
   const dia12Dez = resolverAnoDaData(12, 12, agora);
-  const anoDezembro = DateTime.fromISO(dia12Dez, { zone: FUSO_DONO }).year;
+  const anoDezembro = DateTime.fromISO(recorteMes(12, agora).primeiroDia, {
+    zone: FUSO_DONO,
+  }).year;
 
   const inicioAna = DateTime.fromISO(diaAna, { zone: FUSO_DONO }).set({
     hour: 15,
@@ -139,12 +141,27 @@ export function compromissosDeDemonstracao(agora: DateTime): Compromisso[] {
     second: 0,
     millisecond: 0,
   });
-  const inicioAlmoco = DateTime.fromISO(dia12Dez, { zone: FUSO_DONO }).set({
-    hour: 12,
-    minute: 0,
-    second: 0,
-    millisecond: 0,
-  });
+  function almocoNoDia(dia: string, id: string): Compromisso {
+    const inicio = DateTime.fromISO(dia, { zone: FUSO_DONO }).set({
+      hour: 12,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    });
+    return {
+      id,
+      titulo: "Almoço de equipe",
+      tipo: "pontual",
+      inicio: inicio.toISO()!,
+      fim: inicio.plus({ hours: 1 }).toISO()!,
+    };
+  }
+
+  const almocos = [almocoNoDia(dia12Dez, "demo-almoco-12-12")];
+  const dia12DezMesListado = `${anoDezembro}-12-12`;
+  if (dia12DezMesListado !== dia12Dez) {
+    almocos.push(almocoNoDia(dia12DezMesListado, "demo-almoco-dezembro-listado"));
+  }
 
   return [
     {
@@ -185,13 +202,7 @@ export function compromissosDeDemonstracao(agora: DateTime): Compromisso[] {
         millisecond: 0,
       }).toISO()!,
     },
-    {
-      id: "demo-almoco-12-12",
-      titulo: "Almoço de equipe",
-      tipo: "pontual",
-      inicio: inicioAlmoco.toISO()!,
-      fim: inicioAlmoco.plus({ hours: 1 }).toISO()!,
-    },
+    ...almocos,
     {
       id: "demo-natal",
       titulo: "Viagem de Natal",

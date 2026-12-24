@@ -111,7 +111,8 @@ export function CabecalhoConversa({
             {email
               ? `Conectado como ${email}.`
               : "Conta Google conectada. Reconecte para ver o e-mail desta conta."}{" "}
-            A Consulta lê as agendas visíveis; a Marcação grava na principal.
+            As consultas leem suas agendas visíveis e novos compromissos são
+            salvos na agenda principal.
           </p>
         ) : (
           <p className="conversa-google conversa-demo">

@@ -8,7 +8,6 @@ import {
   ROTULO_ENVIAR,
   ROTULO_MICROFONE,
   ROTULO_SOLTAR_MICROFONE,
-  ROTULO_TRAVAR_MICROFONE,
 } from "@/app/conversa-campo";
 import {
   acaoAoSoltarMicrofone,
@@ -212,9 +211,6 @@ export function MicrofoneWhatsApp({
     if (fase === "segurando" && destino === "cancela") {
       return ROTULO_CANCELAR_MICROFONE;
     }
-    if (fase === "segurando" && destino === "trava") {
-      return ROTULO_TRAVAR_MICROFONE;
-    }
     if (fase === "segurando") return ROTULO_SOLTAR_MICROFONE;
     return ROTULO_MICROFONE;
   }
@@ -250,7 +246,7 @@ export function MicrofoneWhatsApp({
     }
     if (acao === "manter") {
       mudarFase("travado");
-      setDestino("trava");
+      setDestino("segurar");
       origemRef.current = null;
       return;
     }
@@ -270,7 +266,6 @@ export function MicrofoneWhatsApp({
 
   const ouvindo = fase !== "idle";
   const cancelando = fase === "segurando" && destino === "cancela";
-  const travando = fase === "segurando" && destino === "trava";
   const rotulo = rotuloDoMicrofone();
   const acoesTravadas = mostraAcoesGravacaoTravada(fase);
 
@@ -313,14 +308,12 @@ export function MicrofoneWhatsApp({
         "microfone-whatsapp",
         ouvindo ? "microfone-whatsapp-ativo" : "",
         cancelando ? "microfone-whatsapp-cancela" : "",
-        travando ? "microfone-whatsapp-trava" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
       {fase === "segurando" ? (
         <div className="microfone-whatsapp-dicas" aria-hidden="true">
-          <span className="microfone-whatsapp-trava-icone">⌃ trava</span>
           <span className="microfone-whatsapp-cancela-icone">← cancela</span>
         </div>
       ) : null}

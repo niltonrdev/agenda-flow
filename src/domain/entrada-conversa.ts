@@ -67,6 +67,7 @@ import {
   RESPOSTA_HORARIO_FIM_INVALIDO,
   RESPOSTA_NAO_ENTENDI,
   RESPOSTA_O_QUE_MUDAR,
+  RESPOSTA_SEM_CONTEXTO,
   rotuloCandidato,
 } from "./formatar-resposta";
 import {
@@ -103,13 +104,16 @@ function ehPedidoNovo(intencao: Intencao, mensagem: string): boolean {
     intencao.tipo === "alterar_sem_destino" ||
     intencao.tipo === "alterar_titulo" ||
     intencao.tipo === "cancelar" ||
-    intencao.tipo === "consulta_dia" ||
-    intencao.tipo === "consulta_intervalo" ||
     intencao.tipo === "marcar_periodo" ||
     intencao.tipo === "marcar_periodo_sem_duracao" ||
     intencao.tipo === "horario_invalido"
   ) {
     return true;
+  }
+  if (intencao.tipo === "consulta_dia" || intencao.tipo === "consulta_intervalo") {
+    return /^(?:consultar|consulta|mostrar|listar|ver|quais)\b/iu.test(
+      mensagem.trim(),
+    );
   }
   if (
     intencao.tipo === "marcar_pontual" ||
@@ -353,6 +357,26 @@ function ehMutacaoCurta(intencao: Intencao): boolean {
     return !intencao.termo && intencao.dia == null;
   }
   return false;
+}
+
+function contextoDos(
+  compromissos: Compromisso[],
+  agora: DateTime,
+): Extract<ConfirmacaoPendente, { acao: "contexto_listagem" }> {
+  return {
+    acao: "contexto_listagem",
+    candidatos: candidatosDe(compromissos, agora),
+    em: emIso(agora),
+  };
+}
+
+function ehReferenciaContextual(intencao: Intencao): boolean {
+  return (
+    (intencao.tipo === "alterar" ||
+      intencao.tipo === "alterar_sem_destino" ||
+      intencao.tipo === "cancelar") &&
+    Boolean(intencao.contextual)
+  );
 }
 
 function relistarCandidatos(
@@ -1249,7 +1273,7 @@ async function processarTurnoInterno(
     const vivos = pares.filter((p) => p.compromisso);
     if (vivos.length === 0) {
       return comDiaConsultado(
-        { texto: RESPOSTA_NAO_ENTENDI, confirmacaoPendente: null },
+        { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
         diaAnterior,
       );
     }
@@ -1304,7 +1328,7 @@ async function processarTurnoInterno(
       );
     }
     if (pendente.acao === "marcar_periodo") {
-      await calendario.criar({
+      const criado = await calendario.criar({
         tipo: "periodo",
         titulo: pendente.titulo,
         primeiroDia: pendente.primeiroDia,
@@ -1312,12 +1336,12 @@ async function processarTurnoInterno(
       });
       return {
         texto: formatarPeriodoMarcado(pendente, entrada.agora),
-        confirmacaoPendente: null,
+        confirmacaoPendente: contextoDos([criado], entrada.agora),
         diaParaCalendario: pendente.primeiroDia,
       };
     }
     if (pendente.acao === "marcar_pontual") {
-      await calendario.criar({
+      const criado = await calendario.criar({
         tipo: "pontual",
         titulo: pendente.titulo,
         inicio: pendente.inicio,
@@ -1325,14 +1349,14 @@ async function processarTurnoInterno(
       });
       return {
         texto: formatarPontualMarcado(pendente, entrada.agora),
-        confirmacaoPendente: null,
+        confirmacaoPendente: contextoDos([criado], entrada.agora),
         diaParaCalendario: diaCivil(
           DateTime.fromISO(pendente.inicio, { setZone: true }),
         ),
       };
     }
     if (pendente.acao === "alterar_periodo") {
-      await calendario.alterar(pendente.id, {
+      const atualizado = await calendario.alterar(pendente.id, {
         tipo: "periodo",
         titulo: pendente.titulo,
         primeiroDia: pendente.primeiroDia,
@@ -1340,11 +1364,11 @@ async function processarTurnoInterno(
       });
       return {
         texto: formatarPeriodoAlterado(pendente, entrada.agora),
-        confirmacaoPendente: null,
+        confirmacaoPendente: contextoDos([atualizado], entrada.agora),
       };
     }
     if (pendente.acao === "alterar_pontual") {
-      await calendario.alterar(pendente.id, {
+      const atualizado = await calendario.alterar(pendente.id, {
         tipo: "pontual",
         titulo: pendente.titulo,
         inicio: pendente.inicio,
@@ -1352,19 +1376,20 @@ async function processarTurnoInterno(
       });
       return {
         texto: formatarPontualAlterado(pendente, entrada.agora),
-        confirmacaoPendente: null,
+        confirmacaoPendente: contextoDos([atualizado], entrada.agora),
       };
     }
     if (pendente.acao === "alterar_titulo") {
+      let atualizado;
       if (pendente.tipo === "periodo") {
-        await calendario.alterar(pendente.id, {
+        atualizado = await calendario.alterar(pendente.id, {
           tipo: "periodo",
           titulo: pendente.tituloNovo,
           primeiroDia: pendente.primeiroDia ?? "",
           ultimoDia: pendente.ultimoDia ?? "",
         });
       } else {
-        await calendario.alterar(pendente.id, {
+        atualizado = await calendario.alterar(pendente.id, {
           tipo: "pontual",
           titulo: pendente.tituloNovo,
           inicio: pendente.inicio ?? "",
@@ -1373,7 +1398,7 @@ async function processarTurnoInterno(
       }
       return {
         texto: formatarTituloAlterado(pendente),
-        confirmacaoPendente: null,
+        confirmacaoPendente: contextoDos([atualizado], entrada.agora),
       };
     }
     if (pendente.acao === "cancelar_periodo") {
@@ -1480,7 +1505,7 @@ async function processarTurnoInterno(
   if (intencao.tipo === "alterar_titulo") {
     if (!intencao.termo && intencao.dia == null) {
       return comDiaConsultado(
-        { texto: RESPOSTA_NAO_ENTENDI, confirmacaoPendente: null },
+        { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
         diaAnterior,
       );
     }
@@ -1514,9 +1539,67 @@ async function processarTurnoInterno(
   }
 
   if (intencao.tipo === "alterar" || intencao.tipo === "alterar_sem_destino") {
+    if (ehReferenciaContextual(intencao)) {
+      if (!itensDoContexto?.length) {
+        return comDiaConsultado(
+          { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
+          diaAnterior,
+        );
+      }
+      const pares = await paresDosCandidatos(
+        itensDoContexto,
+        calendario,
+        entrada.agora,
+      );
+      let vivos = pares
+        .map((p) => p.compromisso)
+        .filter((c): c is Compromisso => c != null);
+      if (intencao.termo) {
+        vivos = vivos.filter((c) => casaComTermo(c.titulo, intencao.termo));
+      }
+      if (intencao.dia) {
+        vivos = vivos.filter((c) =>
+          casaComDiaRecorte(c, intencao.dia!, entrada.agora),
+        );
+      }
+      if (vivos.length === 0) {
+        return comDiaConsultado(
+          { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
+          diaAnterior,
+        );
+      }
+      if (vivos.length > 1) {
+        const lista = candidatosDe(vivos, entrada.agora);
+        return {
+          texto: formatarListaCandidatos(lista.map((c) => c.rotulo)),
+          confirmacaoPendente: {
+            acao: "escolher_alteracao",
+            candidatos: lista,
+            em: emIso(entrada.agora),
+            ...(intencao.tipo === "alterar" ? { destino: intencao.destino } : {}),
+          },
+        };
+      }
+      if (intencao.tipo === "alterar_sem_destino") {
+        return {
+          texto: formatarPedirDestinoAlteracao(vivos[0].titulo),
+          confirmacaoPendente: {
+            acao: "completar_alteracao",
+            id: vivos[0].id,
+            titulo: vivos[0].titulo,
+          },
+        };
+      }
+      return montarAlteracao(
+        vivos[0],
+        intencao.destino,
+        calendario,
+        entrada.agora,
+      );
+    }
     if (!intencao.termo && intencao.tipo === "alterar_sem_destino") {
       return comDiaConsultado(
-        { texto: RESPOSTA_NAO_ENTENDI, confirmacaoPendente: null },
+        { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
         diaAnterior,
       );
     }
@@ -1574,9 +1657,51 @@ async function processarTurnoInterno(
   }
 
   if (intencao.tipo === "cancelar") {
+    if (ehReferenciaContextual(intencao)) {
+      if (!itensDoContexto?.length) {
+        return comDiaConsultado(
+          { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
+          diaAnterior,
+        );
+      }
+      const pares = await paresDosCandidatos(
+        itensDoContexto,
+        calendario,
+        entrada.agora,
+      );
+      let vivos = pares
+        .map((p) => p.compromisso)
+        .filter((c): c is Compromisso => c != null);
+      if (intencao.termo) {
+        vivos = vivos.filter((c) => casaComTermo(c.titulo, intencao.termo));
+      }
+      if (intencao.dia) {
+        vivos = vivos.filter((c) =>
+          casaComDiaRecorte(c, intencao.dia!, entrada.agora),
+        );
+      }
+      if (vivos.length === 0) {
+        return comDiaConsultado(
+          { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
+          diaAnterior,
+        );
+      }
+      if (vivos.length > 1) {
+        return relistarCandidatos(
+          vivos.map((c) => ({
+            id: c.id,
+            rotulo: rotuloCandidato(c, entrada.agora),
+            compromisso: c,
+          })),
+          "cancelar",
+          entrada.agora,
+        );
+      }
+      return confirmacaoDeCancelamento(vivos[0], entrada.agora);
+    }
     if (!intencao.termo && intencao.dia == null) {
       return comDiaConsultado(
-        { texto: RESPOSTA_NAO_ENTENDI, confirmacaoPendente: null },
+        { texto: RESPOSTA_SEM_CONTEXTO, confirmacaoPendente: null },
         diaAnterior,
       );
     }

@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: `${NOME_DO_APP} — conversa com o seu Google Agenda`,
   description:
-    "Ferramenta pessoal para consultar disponibilidade e, depois de Confirmação, marcar, alterar ou cancelar compromissos no Google Agenda do Dono.",
+    "Consulte, marque, altere ou cancele compromissos no seu Google Agenda por voz ou texto. Tudo só é gravado depois da sua confirmação.",
 };
 
 export default function PaginaInicial() {
@@ -17,9 +17,9 @@ export default function PaginaInicial() {
       <header className="entrada-hero">
         <h1 className="entrada-titulo">{NOME_DO_APP}</h1>
         <p className="entrada-texto">
-          Conversa pessoal para consultar o Google Agenda e, depois de uma
-          Confirmação com «Sim», marcar, alterar ou cancelar um compromisso.
-          Só o calendário do Dono.
+          Consulte, marque, altere ou cancele compromissos no seu Google Agenda
+          por voz ou texto. Tudo só é gravado depois da sua confirmação. Acessa
+          apenas a sua agenda do Google.
         </p>
       </header>
 

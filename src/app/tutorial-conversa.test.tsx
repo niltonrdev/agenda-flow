@@ -75,7 +75,7 @@ describe("tutorial na tela", () => {
     clicar(ROTULO_PROXIMO);
     expect(dialogAberto()?.textContent).toContain(PASSOS_TUTORIAL[1]?.titulo);
     expect(dialogAberto()?.textContent).toContain("2 de 5");
-    expect(dialogAberto()?.textContent).toMatch(/No celular/i);
+    expect(dialogAberto()?.textContent).toMatch(/Toque rápido/i);
 
     clicar(ROTULO_PROXIMO);
     expect(dialogAberto()?.textContent).toContain(PASSOS_TUTORIAL[2]?.titulo);

@@ -29,7 +29,7 @@ describe("cabeçalho compacto da Conversa", () => {
       root.render(
         <CabecalhoConversa
           conectado
-          email="nilshow@gmail.com"
+          email="dono@example.com"
           credencialConfigurada
           desconectando={false}
           onDesconectar={onDesconectar}
@@ -48,10 +48,12 @@ describe("cabeçalho compacto da Conversa", () => {
     const painel = container.querySelector<HTMLElement>("[data-conta-painel]");
     expect(botao).not.toBeNull();
     expect(botao?.getAttribute("aria-expanded")).toBe("false");
-    expect(botao?.textContent).toMatch(/nilshow/i);
+    expect(botao?.textContent).toMatch(/dono/i);
     expect(painel?.hasAttribute("hidden")).toBe(true);
     expect(botao?.getAttribute("aria-controls")).toBe(painel?.id);
-    expect(painel?.textContent).toMatch(/Consulta lê as agendas visíveis/i);
+    expect(painel?.textContent).toMatch(
+      /consultas leem suas agendas visíveis/i,
+    );
     expect(painel?.textContent).toMatch(/Desconectar/i);
     expect(painel?.textContent).toMatch(/Privacidade/i);
     expect(painel?.textContent).toMatch(/Termos/i);

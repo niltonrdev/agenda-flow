@@ -433,7 +433,7 @@ describe("entrada de conversa — Marcação de Pontual", () => {
     expect(saida.texto).toContain("Marquei");
     expect(saida.texto).toContain("Compromisso gravado");
     expect(saida.texto).toContain("Reunião com a Ana");
-    expect(saida.confirmacaoPendente).toBeNull();
+    expect(saida.confirmacaoPendente?.acao).toBe("contexto_listagem");
     expect(saida.diaParaCalendario).toBe("2025-08-02");
     const pendente = proposta.confirmacaoPendente;
     if (pendente?.acao !== "marcar_pontual") {
@@ -768,7 +768,7 @@ describe("entrada de conversa — Marcação de Período", () => {
     );
 
     expect(gravado.texto).toMatch(/marquei/i);
-    expect(gravado.confirmacaoPendente).toBeNull();
+    expect(gravado.confirmacaoPendente?.acao).toBe("contexto_listagem");
     expect(gravado.diaParaCalendario).toBe("2025-09-04");
 
     const novos = calendario.listarTodos().filter((c) => c.titulo === "Pescaria");
@@ -1057,7 +1057,7 @@ describe("entrada de conversa — Não na Confirmação", () => {
     expect(saida.texto).toContain("Marquei");
     expect(saida.texto).toContain("5 de agosto");
     expect(saida.texto).toContain("Reunião com a Ana");
-    expect(saida.confirmacaoPendente).toBeNull();
+    expect(saida.confirmacaoPendente?.acao).toBe("contexto_listagem");
     const pendente = corrigida.confirmacaoPendente;
     if (pendente?.acao !== "marcar_pontual") {
       throw new Error("esperava Confirmação de Pontual");
@@ -1544,7 +1544,7 @@ describe("entrada de conversa — Alteração", () => {
       calendario,
     );
     expect(gravado.texto).toMatch(/alterei/i);
-    expect(gravado.confirmacaoPendente).toBeNull();
+    expect(gravado.confirmacaoPendente?.acao).toBe("contexto_listagem");
     expect(calendario.listarTodos()).toEqual([
       expect.objectContaining({
         tipo: "periodo",
@@ -2330,7 +2330,7 @@ describe("entrada de conversa — contexto de cancelar, alterar e desambiguar", 
       },
       calendario,
     );
-    expect(cancelar.texto).toMatch(/não entendi/i);
+    expect(cancelar.texto).toMatch(/não identifiquei|não entendi/i);
     expect(calendario.listarTodos()).toHaveLength(4);
   });
 
@@ -2364,7 +2364,7 @@ describe("entrada de conversa — contexto de cancelar, alterar e desambiguar", 
       },
       calendario,
     );
-    expect(cancelar.texto).toMatch(/não entendi/i);
+    expect(cancelar.texto).toMatch(/não identifiquei|não entendi/i);
 
     const lista2 = await processarTurno(
       { mensagem: "Cancelar viagem", agora: AGORA_NOV },
@@ -2399,7 +2399,7 @@ describe("entrada de conversa — contexto de cancelar, alterar e desambiguar", 
       },
       calendario,
     );
-    expect(cancelar.texto).toMatch(/não entendi/i);
+    expect(cancelar.texto).toMatch(/não identifiquei|não entendi/i);
     expect(calendario.listarTodos()).toHaveLength(4);
   });
 

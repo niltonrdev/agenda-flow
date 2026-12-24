@@ -22,7 +22,10 @@ import {
 import { DateTime } from "luxon";
 
 export const RESPOSTA_NAO_ENTENDI =
-  "Não entendi o pedido. Pode reformular?";
+  "Não entendi. Exemplos: “o que tenho amanhã?”, “mostrar semana” ou “dentista amanhã às 15h”.";
+
+export const RESPOSTA_SEM_CONTEXTO =
+  "Não identifiquei qual compromisso. Diga o nome ou a data.";
 
 export const RESPOSTA_TIPO_NAO_RECONHECIDO =
   "Posso mostrar viagens, reuniões ou buscar por um termo. Ex.: 'Mostrar reuniões' ou 'eventos com dentista'.";

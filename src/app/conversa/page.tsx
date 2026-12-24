@@ -15,6 +15,7 @@ import {
 } from "@/domain/confirmacao";
 import { mensagemAPartirDoCampo } from "@/domain/transcritor";
 import { obterTranscritor } from "@/lib/transcritor-app";
+import { BotoesConfirmacaoPendente } from "@/app/conversa-confirmacao";
 import { CabecalhoConversa } from "@/app/cabecalho-conversa";
 import { RodapeLegal } from "@/app/legal";
 import { MarcaCartao } from "@/app/marca";
@@ -44,7 +45,7 @@ export default function ConversaPage() {
       id: "boas-vindas",
       papel: "agenda",
       texto:
-        "Olá. Consulte um dia (“15/10”, “15 de novembro”) ou marque com horário (“reunião com a Ana amanhã às 15h”) e toque em Sim na Confirmação. Sem horário, eu peço. Sem ano, uso a próxima data futura.",
+        "Olá. Consulte, marque, altere ou cancele compromissos por voz ou texto. Tudo só é gravado depois da sua confirmação.",
     },
   ]);
   const [rascunho, setRascunho] = useState("");
@@ -294,9 +295,9 @@ export default function ConversaPage() {
         <header className="entrada-hero">
           <h1 className="entrada-titulo">Agenda Inteligente</h1>
           <p className="entrada-texto">
-            Conversa pessoal para consultar a disponibilidade no Google Agenda
-            e, depois de uma Confirmação com «Sim», marcar, alterar ou cancelar
-            um compromisso. Só o calendário do Dono.
+            Consulte, marque, altere ou cancele compromissos no seu Google
+            Agenda por voz ou texto. Tudo só é gravado depois da sua
+            confirmação. Acessa apenas a sua agenda do Google.
           </p>
         </header>
 
@@ -333,8 +334,9 @@ export default function ConversaPage() {
         <details className="entrada-detalhes">
           <summary>Como usa o Google Agenda e o ditado</summary>
           <p>
-            A Consulta lê as agendas visíveis. A Marcação grava só na agenda
-            principal. O histórico da conversa não é guardado. A sessão Google
+            As consultas leem suas agendas visíveis e novos compromissos são
+            salvos na agenda principal. O histórico da conversa não é
+            guardado. A sessão Google
             fica num cookie cifrado neste aparelho por até 7 dias (ou 24 horas
             sem uso), fora de aba anônima.
           </p>
@@ -406,29 +408,13 @@ export default function ConversaPage() {
                 </svg>
               </a>
             ) : null}
+            <BotoesConfirmacaoPendente
+              visivel={ultimaAgenda && pedeSimOuNao(confirmacaoPendente)}
+              carregando={carregando}
+              onConfirmar={() => void enviar("sim")}
+              onCancelar={() => void enviar("não")}
+            />
           </div>
-            {ultimaAgenda && pedeSimOuNao(confirmacaoPendente) && !carregando ? (
-              <div
-                className="conversa-sim-nao"
-                role="group"
-                aria-label="Confirmação"
-              >
-                <button
-                  type="button"
-                  className="conversa-sim"
-                  onClick={() => void enviar("sim")}
-                >
-                  Sim
-                </button>
-                <button
-                  type="button"
-                  className="conversa-nao"
-                  onClick={() => void enviar("não")}
-                >
-                  Não
-                </button>
-              </div>
-            ) : null}
             {ultimaAgenda &&
             confirmacaoPendente?.acao === "completar_duracao_periodo" &&
             !carregando ? (
