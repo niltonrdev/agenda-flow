@@ -1,6 +1,5 @@
 "use client";
 
-import { AvisoVozDitado } from "@/app/aviso-voz-ditado";
 import {
   PLACEHOLDER_MENSAGEM,
   ROTULO_ENVIAR,
@@ -76,7 +75,6 @@ export function CompositorMensagem({
       <label className="sr-only" htmlFor="mensagem">
         Mensagem
       </label>
-      <AvisoVozDitado />
       {dicaVoz ? (
         <p className="conversa-dica-ditado" role="status">
           {dicaVoz}

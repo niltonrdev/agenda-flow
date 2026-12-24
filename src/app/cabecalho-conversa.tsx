@@ -16,6 +16,12 @@ export function emailAbreviado(email: string): string {
   return `${local.slice(0, 12)}…`;
 }
 
+export function inicialDaConta(email: string | null, conectado: boolean): string {
+  if (!conectado) return "D";
+  const fonte = email?.trim() || "G";
+  return fonte.slice(0, 1).toUpperCase();
+}
+
 type CabecalhoConversaProps = {
   conectado: boolean;
   email: string | null;
@@ -36,7 +42,7 @@ export function CabecalhoConversa({
   const [aberto, setAberto] = useState(false);
   const idPainel = useId();
   const botaoRef = useRef<HTMLButtonElement>(null);
-  const { nativo, compartilhar } = useNativo();
+  const { compartilhar } = useNativo();
 
   useEffect(() => {
     if (!aberto) return;
@@ -55,6 +61,11 @@ export function CabecalhoConversa({
       ? `Conta conectada: ${email}. Abrir detalhes.`
       : "Conta Google conectada. Abrir detalhes."
     : "Demonstração. Abrir detalhes da conta.";
+
+  function fechar() {
+    setAberto(false);
+    botaoRef.current?.focus();
+  }
 
   return (
     <header className="conversa-topo" data-tutorial="topo">
@@ -77,20 +88,7 @@ export function CabecalhoConversa({
             onClick={() => setAberto((atual) => !atual)}
           >
             <span className="conversa-conta-icone" aria-hidden="true">
-              {conectado ? (
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <circle cx="12" cy="8" r="3.2" fill="currentColor" />
-                  <path
-                    d="M5.5 18.2c.8-3 3.4-5 6.5-5s5.7 2 6.5 5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                "D"
-              )}
+              {inicialDaConta(email, conectado)}
             </span>
             <span className="conversa-conta-rotulo">
               {conectado ? (email ? emailAbreviado(email) : "Google") : "Demo"}
@@ -100,14 +98,50 @@ export function CabecalhoConversa({
         </div>
       </div>
 
+      {aberto ? (
+        <button
+          type="button"
+          className="conversa-conta-scrim"
+          aria-label="Fechar menu da conta"
+          onClick={fechar}
+        />
+      ) : null}
+
       <div
         id={idPainel}
         className="conversa-conta-painel"
         data-conta-painel
+        role="dialog"
+        aria-modal={aberto}
+        aria-label="Menu da conta"
         hidden={!aberto}
       >
+        <div className="conversa-conta-alca" aria-hidden="true" />
+        <div className="conversa-conta-cabeca">
+          <span className="conversa-conta-avatar" aria-hidden="true">
+            {inicialDaConta(email, conectado)}
+          </span>
+          <div>
+            <p className="conversa-conta-email">
+              {conectado
+                ? (email ?? "Conta Google")
+                : "Demonstração"}
+            </p>
+            <p
+              className={
+                conectado
+                  ? "conversa-conta-status"
+                  : "conversa-conta-status conversa-conta-status-demo"
+              }
+            >
+              {conectado
+                ? "Conectado ao Google Agenda"
+                : "Calendário de exemplo"}
+            </p>
+          </div>
+        </div>
         {conectado ? (
-          <p className="conversa-google conversa-google-ok">
+          <p className="conversa-conta-nota">
             {email
               ? `Conectado como ${email}.`
               : "Conta Google conectada. Reconecte para ver o e-mail desta conta."}{" "}
@@ -115,51 +149,50 @@ export function CabecalhoConversa({
             salvos na agenda principal.
           </p>
         ) : (
-          <p className="conversa-google conversa-demo">
+          <p className="conversa-conta-nota conversa-demo">
             Demonstração somente leitura: calendário de exemplo no servidor,
             sem gravar. Não é um calendário deste aparelho.
           </p>
         )}
-        <div className="conversa-conta-acoes">
-          {conectado ? (
-            <button
-              type="button"
-              className="conversa-sair"
-              onClick={onDesconectar}
-              disabled={desconectando}
-            >
-              {desconectando ? "Saindo…" : "Desconectar"}
-            </button>
-          ) : credencialConfigurada ? (
-            <a className="conversa-google-link" href="/api/auth/google">
+        <div className="conversa-conta-lista conversa-conta-acoes">
+          <button
+            type="button"
+            className="conversa-conta-item conversa-google-link"
+            onClick={() =>
+              void compartilhar(
+                email
+                  ? `Agenda Inteligente conectada como ${email}.`
+                  : "Agenda Inteligente — conversa com o Google Agenda.",
+              )
+            }
+          >
+            Compartilhar app
+          </button>
+          <Link className="conversa-conta-item conversa-google-link" href={CAMINHO_INICIO}>
+            Voltar ao início
+          </Link>
+          <Link className="conversa-conta-item conversa-google-link" href={CAMINHO_PRIVACIDADE}>
+            Privacidade
+          </Link>
+          <Link className="conversa-conta-item conversa-google-link" href={CAMINHO_TERMOS}>
+            Termos de uso
+          </Link>
+          {!conectado && credencialConfigurada ? (
+            <a className="conversa-conta-item conversa-google-link" href="/api/auth/google">
               Conectar Google
             </a>
           ) : null}
-          {nativo ? (
-            <button
-              type="button"
-              className="conversa-google-link"
-              onClick={() =>
-                void compartilhar(
-                  email
-                    ? `Agenda Inteligente conectada como ${email}.`
-                    : "Agenda Inteligente — conversa com o Google Agenda.",
-                )
-              }
-            >
-              Compartilhar
-            </button>
-          ) : null}
-          <Link className="conversa-google-link" href={CAMINHO_INICIO}>
-            Início
-          </Link>
-          <Link className="conversa-google-link" href={CAMINHO_PRIVACIDADE}>
-            Privacidade
-          </Link>
-          <Link className="conversa-google-link" href={CAMINHO_TERMOS}>
-            Termos
-          </Link>
         </div>
+        {conectado ? (
+          <button
+            type="button"
+            className="conversa-conta-sair conversa-sair"
+            onClick={onDesconectar}
+            disabled={desconectando}
+          >
+            {desconectando ? "Saindo…" : "Desconectar"}
+          </button>
+        ) : null}
       </div>
     </header>
   );

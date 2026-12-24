@@ -83,13 +83,46 @@ export function TutorialConversa({ aberto, onFechar }: TutorialConversaProps) {
         aria-labelledby={tituloId}
         tabIndex={-1}
       >
-        <p className="tutorial-progresso" role="status">
-          {textoProgresso(indice)}
-        </p>
+        <div className="tutorial-progresso" role="status">
+          <ol className="tutorial-bolinhas" aria-hidden="true">
+            {PASSOS_TUTORIAL.map((item, i) => (
+              <li
+                key={item.id}
+                className={
+                  i === indice
+                    ? "tutorial-bolinha tutorial-bolinha-ativa"
+                    : i < indice
+                      ? "tutorial-bolinha tutorial-bolinha-feita"
+                      : "tutorial-bolinha"
+                }
+              />
+            ))}
+          </ol>
+          <span className="tutorial-progresso-conta">{textoProgresso(indice)}</span>
+        </div>
         <h2 id={tituloId} className="tutorial-titulo">
           {passo.titulo}
         </h2>
-        <p className="tutorial-texto">{passo.texto}</p>
+        {passo.id === "ditado" ? (
+          <div className="tutorial-ditado">
+            <article className="tutorial-ditado-card">
+              <h3>Toque rápido</h3>
+              <p>
+                Começa a gravar com as mãos livres. Quando terminar, toque em
+                Enviar ou Cancelar.
+              </p>
+            </article>
+            <article className="tutorial-ditado-card">
+              <h3>Segurar</h3>
+              <p>
+                Dita o texto na caixa para você revisar antes de enviar.
+                Arraste para a esquerda se quiser cancelar.
+              </p>
+            </article>
+          </div>
+        ) : (
+          <p className="tutorial-texto">{passo.texto}</p>
+        )}
         {passo.exemplo ? (
           <p className="tutorial-exemplo">Exemplo: “{passo.exemplo}”</p>
         ) : null}

@@ -130,6 +130,7 @@ describe("compositor no estilo WhatsApp", () => {
       container.querySelector(`button[aria-label="${ROTULO_ENVIAR}"]`),
     ).toBeNull();
     expect(container.textContent).not.toContain("Enviar");
+    expect(container.textContent).not.toMatch(/Sobre o ditado/);
   });
 
   it("com texto o microfone vira a seta de enviar", () => {

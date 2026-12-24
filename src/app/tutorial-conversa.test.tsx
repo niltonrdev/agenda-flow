@@ -76,6 +76,9 @@ describe("tutorial na tela", () => {
     expect(dialogAberto()?.textContent).toContain(PASSOS_TUTORIAL[1]?.titulo);
     expect(dialogAberto()?.textContent).toContain("2 de 5");
     expect(dialogAberto()?.textContent).toMatch(/Toque rápido/i);
+    expect(dialogAberto()?.textContent).toMatch(/Segurar/i);
+    expect(document.querySelectorAll(".tutorial-bolinha")).toHaveLength(5);
+    expect(document.querySelector(".tutorial-bolinha-ativa")).not.toBeNull();
 
     clicar(ROTULO_PROXIMO);
     expect(dialogAberto()?.textContent).toContain(PASSOS_TUTORIAL[2]?.titulo);

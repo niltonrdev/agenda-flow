@@ -45,9 +45,11 @@ describe("app na tela inicial", () => {
     );
     expect(svgCompleto).not.toMatch(/image\/png|<image|xlink:href/i);
     expect(svgPequeno).not.toMatch(/image\/png|<image|xlink:href/i);
-    expect(svgCompleto).toContain("#E0ECE1");
-    expect(svgCompleto).toContain("#2C6B4E");
-    expect(svgPequeno).toContain("#2C6B4E");
+    expect(svgCompleto).toContain("currentColor");
+    expect(svgCompleto).toContain("var(--logo-check, #1F5C3F)");
+    expect(svgCompleto).not.toMatch(/<rect width="1024"/);
+    expect(svgPequeno).toContain("currentColor");
+    expect(svgPequeno).toContain("var(--logo-check, #1F5C3F)");
     expect(svgPequeno).not.toMatch(/width="60" height="60"/);
     expect(svgPequeno).not.toMatch(/width="118" height="118"/);
     expect(existsSync(path.join(appDir, "favicon.ico"))).toBe(true);

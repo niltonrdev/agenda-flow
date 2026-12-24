@@ -1,4 +1,5 @@
 import { AcoesInicio } from "@/app/acoes-inicio";
+import { DestaquesInicio } from "@/app/destaques-inicio";
 import { RodapeLegal } from "@/app/legal";
 import { MarcaCartao } from "@/app/marca";
 import { NOME_DO_APP } from "@/lib/urls-app";
@@ -13,18 +14,17 @@ export const metadata: Metadata = {
 export default function PaginaInicial() {
   return (
     <article className="pagina-inicio">
-      <MarcaCartao />
       <header className="entrada-hero">
+        <MarcaCartao />
         <h1 className="entrada-titulo">{NOME_DO_APP}</h1>
         <p className="entrada-texto">
           Consulte, marque, altere ou cancele compromissos no seu Google Agenda
-          por voz ou texto. Tudo só é gravado depois da sua confirmação. Acessa
-          apenas a sua agenda do Google.
+          por voz ou texto. Tudo só é gravado depois da sua confirmação.
         </p>
       </header>
 
+      <DestaquesInicio />
       <AcoesInicio />
-
       <RodapeLegal />
     </article>
   );
