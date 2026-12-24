@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoGoogle, ROTULO_TESTAR_DEMO } from "@/app/botao-google";
 import { CAMINHO_CONVERSA } from "@/lib/urls-app";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -26,14 +27,12 @@ export function AcoesInicio() {
 
   return (
     <div className="entrada-acoes">
-      <a className="entrada-botao-google" href={destinoGoogle}>
-        Continuar com Google
-      </a>
+      <BotaoGoogle href={destinoGoogle} />
       <Link
         className="entrada-botao-demo"
         href={`${CAMINHO_CONVERSA}?demo=1`}
       >
-        Continuar em demonstração
+        {ROTULO_TESTAR_DEMO}
       </Link>
     </div>
   );

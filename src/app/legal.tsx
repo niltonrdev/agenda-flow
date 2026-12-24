@@ -12,10 +12,11 @@ export function RodapeLegal() {
         <Link href={CAMINHO_PRIVACIDADE}>Privacidade</Link>
         <span aria-hidden="true">·</span>
         <Link href={CAMINHO_TERMOS}>Termos</Link>
+        <span aria-hidden="true">·</span>
+        <span>
+          Contato: <ContatoPublico />
+        </span>
       </nav>
-      <p className="rodape-legal-contato">
-        Contato: <ContatoPublico />
-      </p>
     </footer>
   );
 }

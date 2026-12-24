@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/conversa",
     scope: "/",
     display: "standalone",
-    background_color: "#e8efe9",
-    theme_color: "#1c2a24",
+    background_color: "#F5F7F5",
+    theme_color: "#13261D",
     lang: "pt-BR",
     id: "/",
     icons: [

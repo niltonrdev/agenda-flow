@@ -20,24 +20,24 @@ const config: CapacitorConfig = {
   },
   ios: {
     contentInset: "automatic",
-    backgroundColor: "#1c2a24",
+    backgroundColor: "#13261D",
     preferredContentMode: "mobile",
     scheme: "App",
   },
   plugins: {
     SplashScreen: {
       launchShowDuration: 1200,
-      backgroundColor: "#1c2a24",
+      backgroundColor: "#13261D",
       showSpinner: false,
       launchAutoHide: true,
     },
     StatusBar: {
       style: "DARK",
-      backgroundColor: "#1c2a24",
+      backgroundColor: "#13261D",
     },
     LocalNotifications: {
       smallIcon: "ic_stat_icon_config_sample",
-      iconColor: "#2f6b4f",
+      iconColor: "#1F5C3F",
     },
   },
 };

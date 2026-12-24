@@ -1,20 +1,48 @@
 @import "tailwindcss";
 
 :root {
-  --fundo: #e8efe9;
-  --fundo-profunda: #d5e2d8;
-  --marca: #1c2a24;
-  --texto: #1a2420;
-  --texto-suave: #4a5c54;
-  --balao-dono: #1c2a24;
-  --balao-dono-texto: #f4f7f5;
-  --balao-agenda: #ffffff;
-  --borda: #b7c9be;
-  --erro: #8b2e2e;
-  --erro-fundo: #f8e8e8;
-  --enviar: #2f6b4f;
-  --enviar-texto: #f4f7f5;
-  --sombra: 0 10px 30px rgba(28, 42, 36, 0.08);
+  --bg: #f5f7f5;
+  --surface: #ffffff;
+  --surface-subtle: #edf2ee;
+  --border: #dce4dd;
+  --border-strong: #c7d4c9;
+  --forest: #13261d;
+  --forest-deep: #0e1d16;
+  --primary: #1f5c3f;
+  --primary-hover: #184b33;
+  --primary-tint: #e8f2ec;
+  --primary-tint-fg: #164630;
+  --text: #13261d;
+  --text-secondary: #4b5d52;
+  --text-tertiary: #667870;
+  --text-on-dark: #f4f7f4;
+  --text-on-primary: #ffffff;
+  --splash-dark-bg: #13261d;
+  --splash-mark-light: #f4f7f4;
+  --splash-check-mint: #5cc489;
+  --logo-check: #1f5c3f;
+  --danger: #b23a3a;
+  --danger-tint: #fbefef;
+  --scrim: rgba(19, 38, 29, 0.38);
+  --shadow-card: 0 1px 2px rgba(19, 38, 29, 0.04), 0 1px 1px rgba(19, 38, 29, 0.02);
+  --shadow-sheet: 0 -12px 40px rgba(19, 38, 29, 0.18);
+  --fonte-sistema: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
+    "Segoe UI", Roboto, sans-serif;
+
+  --fundo: var(--bg);
+  --fundo-profunda: var(--surface-subtle);
+  --marca: var(--forest);
+  --texto: var(--text);
+  --texto-suave: var(--text-secondary);
+  --balao-dono: var(--forest);
+  --balao-dono-texto: var(--text-on-dark);
+  --balao-agenda: var(--surface);
+  --borda: var(--border);
+  --erro: var(--danger);
+  --erro-fundo: var(--danger-tint);
+  --enviar: var(--primary);
+  --enviar-texto: var(--text-on-primary);
+  --sombra: var(--shadow-card);
 }
 
 @theme inline {
@@ -42,12 +70,14 @@ html.conversa-aberta body {
 
 body {
   margin: 0;
-  color: var(--texto);
-  font-family: var(--font-texto), "Segoe UI", sans-serif;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, #f7fbf8 0%, transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, #cfe0d4 0%, transparent 50%),
-    linear-gradient(180deg, var(--fundo) 0%, var(--fundo-profunda) 100%);
+  color: var(--text);
+  font-family: var(--fonte-sistema);
+  font-size: 16px;
+  background: var(--bg);
+}
+
+.nums-tabulares {
+  font-variant-numeric: tabular-nums;
 }
 
 .sr-only {
@@ -102,8 +132,8 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1.5px solid var(--borda);
   border-radius: 999px;
   background: #fff;
@@ -132,7 +162,8 @@ body {
   width: 1.85rem;
   height: 1.85rem;
   flex: none;
-  object-fit: contain;
+  color: var(--forest);
+  --logo-check: var(--primary);
 }
 
 .marca-linha-nome {
@@ -140,7 +171,7 @@ body {
   font-size: clamp(0.95rem, 3.6vw, 1.15rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #173e52;
+  color: var(--forest);
   line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
@@ -159,7 +190,7 @@ body {
   align-items: center;
   gap: 0.3rem;
   max-width: 8.5rem;
-  min-height: 2.15rem;
+  min-height: 2.75rem;
   padding: 0.2rem 0.55rem 0.2rem 0.35rem;
   border: 1.5px solid var(--borda);
   border-radius: 999px;
@@ -199,12 +230,27 @@ body {
   white-space: nowrap;
 }
 
+.conversa-conta-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--scrim);
+}
+
 .conversa-conta-painel {
-  margin-top: 0.45rem;
-  padding: 0.65rem 0.7rem 0.7rem;
-  border-radius: 0.75rem;
-  background: #fff;
-  border: 1px solid color-mix(in oklab, var(--borda) 65%, white);
+  position: fixed;
+  z-index: 41;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0.45rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sheet);
+  max-height: min(86dvh, 36rem);
+  overflow-y: auto;
 }
 
 .conversa-conta-painel[hidden] {
@@ -306,10 +352,37 @@ button.conversa-google-link {
 
 .balao-agenda {
   align-self: flex-start;
-  background: var(--balao-agenda);
-  color: var(--texto);
-  border: 1px solid color-mix(in oklab, var(--borda) 65%, white);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
   border-bottom-left-radius: 0.35rem;
+}
+
+.balao-compromissos,
+.balao-confirmacao {
+  border-left: 4px solid var(--primary);
+  padding-left: calc(1rem - 3px);
+}
+
+.balao-confirmacao-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.45rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--primary-tint);
+  color: var(--primary-tint-fg);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.balao-confirmacao-dica {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+  text-align: center;
 }
 
 .balao-texto {
@@ -394,14 +467,16 @@ button.conversa-google-link {
 }
 
 .conversa-sim {
-  background: var(--enviar);
-  color: var(--enviar-texto);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  min-height: 3rem;
 }
 
 .conversa-nao {
-  background: #fff;
-  color: var(--texto);
-  border: 1px solid var(--borda);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  min-height: 3rem;
 }
 
 .conversa-sim:disabled,
@@ -555,8 +630,8 @@ button.conversa-google-link {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.85rem;
-  height: 2.85rem;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -645,15 +720,15 @@ button.conversa-google-link {
   flex: 1;
   min-width: 0;
   resize: none;
-  min-height: 2.85rem;
+  min-height: 3rem;
   max-height: 8rem;
   padding: 0.8rem 0.95rem;
-  border-radius: 0.95rem;
-  border: 1px solid var(--borda);
-  background: #fff;
-  color: var(--texto);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
-  font-size: 1rem;
+  font-size: 16px;
   line-height: 1.35;
   overflow-x: hidden;
 }
@@ -727,6 +802,8 @@ button.conversa-google-link {
   width: min(42vw, 7.25rem);
   height: auto;
   margin: 0 auto;
+  color: var(--forest);
+  --logo-check: var(--primary);
   animation: surgir 480ms ease-out both;
 }
 
@@ -744,11 +821,13 @@ button.conversa-google-link {
 
 .entrada-titulo {
   margin: 0;
-  font-family: var(--font-marca), Georgia, serif;
-  font-size: clamp(1.35rem, 4.5vw, 1.65rem);
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--texto);
+  font-family: var(--fonte-sistema);
+  font-size: clamp(1.45rem, 4.5vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--forest);
+  text-align: center;
   animation: surgir 560ms ease-out 40ms both;
 }
 
@@ -793,15 +872,26 @@ button.conversa-google-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
+  gap: 0.7rem;
+  min-height: 54px;
   padding: 0.85rem 1.15rem;
-  border-radius: 0.9rem;
-  background: #1e5a3c;
-  color: #ffffff;
+  border-radius: 0.95rem;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font-weight: 600;
   font-size: 1.02rem;
   text-decoration: none;
-  box-shadow: var(--sombra);
+  box-shadow: var(--shadow-card);
+}
+
+.entrada-botao-google-g {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: #fff;
+  flex: none;
 }
 
 .entrada-botao-google:hover {
@@ -812,12 +902,12 @@ button.conversa-google-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
+  min-height: 3rem;
   padding: 0.7rem 1rem;
-  border: 1px solid color-mix(in oklab, var(--borda) 80%, white);
-  border-radius: 0.9rem;
-  background: color-mix(in oklab, #f7faf8 88%, transparent);
-  color: var(--texto);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.95rem;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-weight: 500;
   text-decoration: none;
@@ -894,8 +984,8 @@ button.conversa-google-link {
 }
 
 .pagina-inicio a.entrada-botao-google {
-  color: #ffffff;
-  background: #1e5a3c;
+  color: var(--text-on-primary);
+  background: var(--primary);
 }
 
 .pagina-inicio a.entrada-botao-demo {
@@ -1054,7 +1144,7 @@ button.conversa-google-link {
   align-items: center;
   justify-content: center;
   padding: 0.85rem 0.85rem calc(0.85rem + env(safe-area-inset-bottom));
-  background: rgba(16, 24, 20, 0.62);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -1099,10 +1189,40 @@ button.conversa-google-link {
 }
 
 .tutorial-progresso {
-  margin: 0 0 0.45rem;
-  color: var(--texto-suave);
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.7rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-bolinhas {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-bolinha {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.tutorial-bolinha-feita {
+  background: #9dbfaa;
+}
+
+.tutorial-bolinha-ativa {
+  width: 1.15rem;
+  background: var(--primary);
 }
 
 .tutorial-titulo {
@@ -1180,10 +1300,10 @@ button.conversa-google-link {
   .conversa-shell {
     top: calc(1.5rem + var(--vvo, 0px));
     height: calc(var(--vvh, 100dvh) - 3rem);
-    border: 1px solid color-mix(in oklab, var(--borda) 80%, white);
+    border: 1px solid var(--border);
     border-radius: 1.25rem;
-    box-shadow: 0 18px 50px rgba(28, 42, 36, 0.12);
-    background: color-mix(in oklab, #f7faf8 70%, transparent);
+    box-shadow: var(--shadow-card);
+    background: var(--surface);
   }
 
   .conversa-topo {
@@ -1200,15 +1320,31 @@ button.conversa-google-link {
   }
 
   .conversa-ajuda {
-    width: 2.35rem;
-    height: 2.35rem;
+    width: 2.75rem;
+    height: 2.75rem;
     font-size: 1.25rem;
   }
 
   .conversa-conta-indicador {
     max-width: 12rem;
-    min-height: 2.35rem;
+    min-height: 2.75rem;
     font-size: 0.82rem;
+  }
+
+  .conversa-conta-painel {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(24.5rem, calc(100vw - 2rem));
+    border-radius: 1.35rem;
+    box-shadow: 0 18px 50px rgba(19, 38, 29, 0.18);
+    padding: 1rem 1.1rem 1.15rem;
+  }
+
+  .conversa-conta-alca {
+    display: none;
   }
 }
 
@@ -1229,4 +1365,278 @@ button.conversa-google-link {
 .nativo-offline p {
   max-width: 22rem;
   margin: 0;
+}
+
+.entrada-hero {
+  text-align: center;
+}
+
+.entrada-destaques {
+  margin: 0;
+  padding: 0.35rem 0.2rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  box-shadow: var(--shadow-card);
+}
+
+.entrada-destaque {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.entrada-destaque + .entrada-destaque {
+  border-top: 1px solid var(--border);
+}
+
+.entrada-destaque-icone {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+
+.entrada-destaque-icone svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.rodape-legal {
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.rodape-legal-nav {
+  justify-content: center;
+}
+
+.conversa-conta-alca {
+  display: block;
+  width: 2.4rem;
+  height: 0.28rem;
+  margin: 0.15rem auto 0.75rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.conversa-conta-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.conversa-conta-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--primary-tint);
+  color: var(--primary-tint-fg);
+  font-weight: 700;
+}
+
+.conversa-conta-email {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.conversa-conta-status {
+  margin: 0.15rem 0 0;
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.conversa-conta-status-demo {
+  color: var(--text-secondary);
+}
+
+.conversa-conta-nota {
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.85rem;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.conversa-conta-lista {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.conversa-conta-item {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 550;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.conversa-conta-item:last-child {
+  border-bottom: 0;
+}
+
+.conversa-conta-sair {
+  margin-top: 0.7rem;
+  min-height: 52px;
+  width: 100%;
+  border: 1px solid var(--danger-tint);
+  border-radius: 0.95rem;
+  background: var(--danger-tint);
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.conversa-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.7rem;
+  padding: 1.4rem 0.35rem 0.5rem;
+}
+
+.conversa-vazio-marca {
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--primary-tint);
+  color: var(--forest);
+  --logo-check: var(--primary);
+}
+
+.conversa-vazio-marca svg {
+  width: 2.15rem;
+  height: 2.15rem;
+}
+
+.conversa-vazio-titulo {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--forest);
+}
+
+.conversa-vazio-texto {
+  margin: 0;
+  max-width: 22rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.conversa-vazio-rotulo {
+  margin: 0.55rem 0 0;
+  width: 100%;
+  text-align: left;
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.conversa-vazio-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.conversa-vazio-chip {
+  min-height: 3rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.conversa-vazio-aviso {
+  margin: 0.15rem 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.tutorial-ditado {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.tutorial-ditado-card {
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface-subtle);
+  text-align: left;
+}
+
+.tutorial-ditado-card h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+  color: var(--primary-tint-fg);
+}
+
+.tutorial-ditado-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.seletor-dias-mes,
+.seletor-dias-dia,
+.tutorial-progresso-conta {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 420px) {
+  .tutorial-ditado {
+    grid-template-columns: 1fr 1fr;
+  }
 }

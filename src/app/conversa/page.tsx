@@ -15,8 +15,15 @@ import {
 } from "@/domain/confirmacao";
 import { mensagemAPartirDoCampo } from "@/domain/transcritor";
 import { obterTranscritor } from "@/lib/transcritor-app";
-import { BotoesConfirmacaoPendente } from "@/app/conversa-confirmacao";
+import {
+  BotoesConfirmacaoPendente,
+  pareceListaCompromissos,
+  rotuloAcaoConfirmacao,
+} from "@/app/conversa-confirmacao";
 import { CabecalhoConversa } from "@/app/cabecalho-conversa";
+import { ConversaVazio } from "@/app/conversa-vazio";
+import { BotaoGoogle, ROTULO_TESTAR_DEMO } from "@/app/botao-google";
+import { DestaquesInicio } from "@/app/destaques-inicio";
 import { RodapeLegal } from "@/app/legal";
 import { MarcaCartao } from "@/app/marca";
 import { CHAVE_DEMO } from "@/lib/demo";
@@ -40,14 +47,7 @@ type StatusGoogle = {
 };
 
 export default function ConversaPage() {
-  const [mensagens, setMensagens] = useState<MensagemNaTela[]>([
-    {
-      id: "boas-vindas",
-      papel: "agenda",
-      texto:
-        "Olá. Consulte, marque, altere ou cancele compromissos por voz ou texto. Tudo só é gravado depois da sua confirmação.",
-    },
-  ]);
+  const [mensagens, setMensagens] = useState<MensagemNaTela[]>([]);
   const [rascunho, setRascunho] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -291,15 +291,17 @@ export default function ConversaPage() {
   if (!naConversa) {
     return (
       <div className="entrada-shell entrada-shell-home">
-        <MarcaCartao />
         <header className="entrada-hero">
+          <MarcaCartao />
           <h1 className="entrada-titulo">Agenda Inteligente</h1>
           <p className="entrada-texto">
             Consulte, marque, altere ou cancele compromissos no seu Google
             Agenda por voz ou texto. Tudo só é gravado depois da sua
-            confirmação. Acessa apenas a sua agenda do Google.
+            confirmação.
           </p>
         </header>
+
+        <DestaquesInicio />
 
         {avisoAuth ? (
           <p className="entrada-aviso" role="alert">
@@ -309,9 +311,7 @@ export default function ConversaPage() {
 
         <div className="entrada-acoes">
           {google.credencialConfigurada ? (
-            <a className="entrada-botao-google" href="/api/auth/google">
-              Continuar com Google
-            </a>
+            <BotaoGoogle href="/api/auth/google" />
           ) : (
             <p className="entrada-sem-oauth">
               OAuth do Google ainda não está configurado neste servidor. Você
@@ -324,7 +324,7 @@ export default function ConversaPage() {
             className="entrada-botao-demo"
             onClick={entrarEmDemonstracao}
           >
-            Continuar em demonstração
+            {ROTULO_TESTAR_DEMO}
           </button>
           <ControleTutorial variante="texto" />
           <Link className="entrada-botao-ajuda" href={CAMINHO_INICIO}>
@@ -363,16 +363,40 @@ export default function ConversaPage() {
       />
 
       <main className="conversa-fio" aria-live="polite" data-tutorial="fio">
+        {mensagens.length === 0 && !carregando ? (
+          <ConversaVazio
+            email={google.email}
+            conectado={google.conectado}
+            onEnviar={(texto) => void enviar(texto)}
+            onPreencher={setRascunho}
+          />
+        ) : null}
         {mensagens.map((m, indice) => {
           const ultimaAgenda =
             m.papel === "agenda" && indice === indiceUltimaAgenda;
+          const confirmando =
+            ultimaAgenda && pedeSimOuNao(confirmacaoPendente);
+          const classesBalao = [
+            "balao",
+            m.papel === "dono" ? "balao-dono" : "balao-agenda",
+            confirmando ? "balao-confirmacao" : "",
+            !confirmando &&
+            m.papel === "agenda" &&
+            pareceListaCompromissos(m.texto)
+              ? "balao-compromissos nums-tabulares"
+              : "",
+            confirmando ? "nums-tabulares" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
           return (
             <Fragment key={m.id}>
-          <div
-            className={
-              m.papel === "dono" ? "balao balao-dono" : "balao balao-agenda"
-            }
-          >
+          <div className={classesBalao}>
+            {confirmando ? (
+              <p className="balao-confirmacao-badge">
+                {rotuloAcaoConfirmacao(confirmacaoPendente?.acao)}
+              </p>
+            ) : null}
             <p className="balao-texto">{m.texto}</p>
             {google.conectado && m.diaParaCalendario ? (
               <a

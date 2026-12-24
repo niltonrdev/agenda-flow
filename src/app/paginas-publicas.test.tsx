@@ -73,12 +73,13 @@ describe("páginas públicas sem sessão", () => {
     expect(hrefs).toContain("/api/auth/google");
     expect(hrefs).toContain(`mailto:${CONTATO_EMAIL}`);
     expect(texto).toMatch(/Continuar com Google/);
-    expect(texto).toMatch(/Continuar em demonstração/);
+    expect(texto).toMatch(/Testar em demonstração/);
+    expect(texto).toMatch(/Consulte e marque por voz ou texto/);
+    expect(texto).toMatch(/Nada é gravado sem a sua confirmação/);
+    expect(texto).toMatch(/Acessa apenas a sua agenda do Google/);
     const botaoGoogle = container.querySelector("a.entrada-botao-google");
     expect(botaoGoogle?.textContent).toMatch(/Continuar com Google/);
-    expect(container.querySelector("img.marca-cartao")?.getAttribute("src")).toBe(
-      "/logo-agenda.svg",
-    );
+    expect(container.querySelector("svg.marca-cartao")).not.toBeNull();
   });
 
   it("privacidade e termos descrevem o escopo real, Limited Use e a revogação", () => {

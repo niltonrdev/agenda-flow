@@ -29,7 +29,7 @@ describe("cabeçalho compacto da Conversa", () => {
       root.render(
         <CabecalhoConversa
           conectado
-          email="dono@example.com"
+          email="usuario@exemplo.com"
           credencialConfigurada
           desconectando={false}
           onDesconectar={onDesconectar}
@@ -48,7 +48,7 @@ describe("cabeçalho compacto da Conversa", () => {
     const painel = container.querySelector<HTMLElement>("[data-conta-painel]");
     expect(botao).not.toBeNull();
     expect(botao?.getAttribute("aria-expanded")).toBe("false");
-    expect(botao?.textContent).toMatch(/dono/i);
+    expect(botao?.textContent).toMatch(/usuario/i);
     expect(painel?.hasAttribute("hidden")).toBe(true);
     expect(botao?.getAttribute("aria-controls")).toBe(painel?.id);
     expect(painel?.textContent).toMatch(
@@ -58,6 +58,10 @@ describe("cabeçalho compacto da Conversa", () => {
     expect(painel?.textContent).toMatch(/Privacidade/i);
     expect(painel?.textContent).toMatch(/Termos/i);
     expect(painel?.textContent).toMatch(/Início/i);
+    expect(painel?.textContent).toMatch(/usuario@exemplo\.com/);
+    expect(painel?.textContent).toMatch(/Conectado ao Google Agenda/);
+    expect(painel?.textContent).toMatch(/Compartilhar app/);
+    expect(container.querySelector(".conversa-conta-alca")).not.toBeNull();
 
     act(() => {
       botao?.dispatchEvent(new MouseEvent("click", { bubbles: true }));

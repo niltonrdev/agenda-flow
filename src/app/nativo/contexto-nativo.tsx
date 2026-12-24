@@ -45,13 +45,24 @@ export function ProvedorNativo({ children }: { children: ReactNode }) {
       nativo,
       online,
       compartilhar: async (texto: string) => {
-        if (!nativo) return;
-        const { Share } = await import("@capacitor/share");
-        await Share.share({
-          title: "Agenda Inteligente",
-          text: texto,
-          dialogTitle: "Compartilhar",
-        });
+        const url = "https://agendainteligente.net.br";
+        if (nativo) {
+          const { Share } = await import("@capacitor/share");
+          await Share.share({
+            title: "Agenda Inteligente",
+            text: texto,
+            url,
+            dialogTitle: "Compartilhar",
+          });
+          return;
+        }
+        if (typeof navigator !== "undefined" && navigator.share) {
+          await navigator.share({
+            title: "Agenda Inteligente",
+            text: texto,
+            url,
+          });
+        }
       },
     }),
     [nativo, online],
@@ -112,7 +123,7 @@ async function iniciarEfeitosNativos(
 
   try {
     await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: "#1c2a24" });
+    await StatusBar.setBackgroundColor({ color: "#13261D" });
   } catch {
     /* iOS ignora cor de fundo em alguns modos */
   }

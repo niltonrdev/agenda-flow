@@ -1,6 +1,7 @@
 import { BUNDLE_ID_IOS, ESQUEMA_URL_IOS } from "@/lib/ios-nativo";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 describe("projeto Xcode versionado", () => {
@@ -92,5 +93,60 @@ describe("projeto Xcode versionado", () => {
     expect(cena).toContain("openURLContexts");
     expect(main).toContain("registerPluginInstance(AuthSessionPlugin())");
     expect(delegate).toContain("configurationForConnecting");
+  });
+});
+
+describe("splash iOS opção A", () => {
+  it("usa verde-floresta #13261D no Capacitor, na launch screen e nos PNGs", async () => {
+    const raiz = process.cwd();
+    const capacitor = readFileSync(path.join(raiz, "capacitor.config.ts"), "utf8");
+    const launch = readFileSync(
+      path.join(raiz, "ios/App/App/Base.lproj/LaunchScreen.storyboard"),
+      "utf8",
+    );
+    expect(capacitor).toContain('ios: {');
+    expect(capacitor).toMatch(/backgroundColor: "#13261D"/);
+    expect(capacitor).toContain('backgroundColor: "#13261D"');
+    expect(capacitor.match(/backgroundColor: "#13261D"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(launch).toContain('red="0.07450980392156863"');
+    expect(launch).toContain('green="0.14901960784313725"');
+    expect(launch).toContain('blue="0.11372549019607843"');
+
+    const arquivos: [string, number][] = [
+      ["assets/splash.png", 2732],
+      ["assets/splash-dark.png", 2732],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany.png",
+        911,
+      ],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@1x~universal~anyany-dark.png",
+        911,
+      ],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany.png",
+        1821,
+      ],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@2x~universal~anyany-dark.png",
+        1821,
+      ],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany.png",
+        2732,
+      ],
+      [
+        "ios/App/App/Assets.xcassets/Splash.imageset/Default@3x~universal~anyany-dark.png",
+        2732,
+      ],
+    ];
+    for (const [rel, lado] of arquivos) {
+      const absoluto = path.join(raiz, rel);
+      expect(existsSync(absoluto), rel).toBe(true);
+      expect(statSync(absoluto).size).toBeGreaterThan(8_000);
+      const meta = await sharp(absoluto).metadata();
+      expect(meta.width, rel).toBe(lado);
+      expect(meta.height, rel).toBe(lado);
+    }
   });
 });

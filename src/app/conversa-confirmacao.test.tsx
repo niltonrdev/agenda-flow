@@ -2,8 +2,11 @@
 
 import {
   BotoesConfirmacaoPendente,
+  DICA_CONFIRMAR_POR_VOZ,
   ROTULO_CANCELAR_CONFIRMACAO,
   ROTULO_CONFIRMAR,
+  pareceListaCompromissos,
+  rotuloAcaoConfirmacao,
 } from "@/app/conversa-confirmacao";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -51,6 +54,7 @@ describe("botões Confirmar e Cancelar no card de confirmação", () => {
     );
     expect(confirmar).toBeDefined();
     expect(cancelar).toBeDefined();
+    expect(container.textContent).toContain(DICA_CONFIRMAR_POR_VOZ);
 
     act(() => {
       confirmar?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -86,5 +90,15 @@ describe("botões Confirmar e Cancelar no card de confirmação", () => {
       );
     });
     expect(container.querySelector("button")).toBeNull();
+  });
+
+  it("classifica o card de compromisso e o selo da ação", () => {
+    expect(pareceListaCompromissos("Dentista, 15h–16h")).toBe(true);
+    expect(
+      pareceListaCompromissos("Confirmação: Dentista, amanhã, das 15h às 16h."),
+    ).toBe(false);
+    expect(rotuloAcaoConfirmacao("marcar_pontual")).toBe("Marcar");
+    expect(rotuloAcaoConfirmacao("alterar_periodo")).toBe("Alterar");
+    expect(rotuloAcaoConfirmacao("cancelar_pontual")).toBe("Cancelar");
   });
 });
